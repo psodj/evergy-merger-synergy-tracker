@@ -27,8 +27,18 @@ COMPANIES = {
     "kcpl": ("Kansas City Power & Light Company", "Evergy Metro, Inc.", 0.95, 530_000),
     "gmo": ("KCP&L Greater Missouri Operations Company", "Evergy Missouri West, Inc.", 0.50, 330_000),
     "decoy": ("Decoy Power Company", "Decoy Power Company", 0.70, 400_000),
+    # synthetic peers: no merger; one (sps) runs its own cost program from 2019
+    "oge": ("Oklahoma Gas and Electric Company", "Oklahoma Gas and Electric Company", 0.90, 850_000),
+    "pso": ("Public Service Company of Oklahoma", "Public Service Company of Oklahoma", 0.60, 560_000),
+    "swepco": ("Southwestern Electric Power Company", "Southwestern Electric Power Company", 0.70, 540_000),
+    "sps": ("Southwestern Public Service Company", "Southwestern Public Service Company", 0.55, 390_000),
+    "ameren_mo": ("Union Electric Company", "Union Electric Company", 1.20, 1_200_000),
+    "ipl": ("Interstate Power and Light Company", "Interstate Power and Light Company", 0.75, 495_000),
 }
-IDS = {"westar": 101, "kge": 102, "kcpl": 103, "gmo": 104, "decoy": 999}
+IDS = {"westar": 101, "kge": 102, "kcpl": 103, "gmo": 104, "decoy": 999,
+       "oge": 201, "pso": 202, "swepco": 203, "sps": 204, "ameren_mo": 205, "ipl": 206}
+EVERGY = {"westar", "kge", "kcpl", "gmo"}
+PEER_PROGRAM = {"sps": 0.10}   # a peer-level cost program, so the placebo test isn't trivial
 
 # base-year (2012) $M for a scale-1.0 utility, and the post-merger saving ramp
 FUNCTION_BASE = {
@@ -52,7 +62,7 @@ PLANT_BASE = {  # $M, 2012, scale 1.0, annual growth, depreciation rate by compa
     "distribution_plant": (3000, 0.045, 0.027),
     "general_plant": (450, 0.05, 0.045),
 }
-DEPR_RATE_OFFSET = {"westar": 0.000, "kge": 0.002, "kcpl": -0.004, "gmo": 0.007, "decoy": 0.0}
+DEPR_RATE_OFFSET = {"westar": 0.000, "kge": 0.002, "kcpl": -0.004, "gmo": 0.007}
 PLANT_TO_DEPR_FN = {
     "intangible_plant": "intangible", "steam_production_plant": "steam_production",
     "other_production_plant": "other_production", "transmission_plant": "transmission",
@@ -66,7 +76,7 @@ def _name(key, year):
 
 
 def _evergy(key):
-    return key != "decoy"
+    return key in EVERGY
 
 
 def _om_rows(rng):
@@ -75,7 +85,8 @@ def _om_rows(rng):
         for y in YEARS:
             infl = 1.025 ** (y - 2012)
             ramp = RAMP.get(y, 0.0) if _evergy(key) else 0.0
-            noise = lambda: rng.normal(1, 0.02)  # noqa: E731
+            program = PEER_PROGRAM.get(key, 0.0) * min(max(y - 2018, 0), 3) / 3
+            noise = lambda: rng.normal(1, 0.02) * (1 - program)  # noqa: E731
             vals = {}
             for line, (base, save) in FUNCTION_BASE.items():
                 vals[line] = base * scale * infl * (1 - save * ramp) * noise()
@@ -136,7 +147,7 @@ def _plant_and_depr_rows(rng):
                 prows.append({"report_year": y, "utility_id_ferc1": IDS[key], "utility_name_ferc1": _name(key, y),
                               "ferc_account_label": label, "starting_balance": start * 1e6,
                               "ending_balance": end * 1e6, "plant_status": "in_service", "utility_type": "electric"})
-                r = rate + DEPR_RATE_OFFSET[key] + rng.normal(0, 0.0005)
+                r = rate + DEPR_RATE_OFFSET.get(key, 0.0) + rng.normal(0, 0.0005)
                 depr = r * (start + end) / 2
                 for lab, v in (("depreciation_expense", depr * 0.97),
                                ("depreciation_amortization_total", depr)):

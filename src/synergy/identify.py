@@ -22,9 +22,10 @@ def identify_utilities(df: pd.DataFrame, utilities: dict) -> pd.DataFrame:
         hit = names["utility_name_ferc1"].str.contains(spec["pattern"], case=False, regex=True)
         for uid in names.loc[hit, "utility_id_ferc1"].unique():
             matched.append({"utility_id_ferc1": uid, "company": company,
-                            "legacy_parent": spec["legacy_parent"], "label": spec["label"]})
+                            "legacy_parent": spec.get("legacy_parent", spec.get("holding", "")),
+                            "label": spec["label"]})
     if not matched:
-        raise ValueError("No Evergy utilities matched. Check the name patterns in config/settings.yaml.")
+        raise ValueError("No utilities matched. Check the name patterns in config/settings.yaml.")
     ids = pd.DataFrame(matched)
 
     dupes = ids[ids.duplicated("utility_id_ferc1", keep=False)]

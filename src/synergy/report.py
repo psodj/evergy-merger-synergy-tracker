@@ -59,7 +59,7 @@ def swing_drivers(items, company, year, n=3):
 
 
 def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items=None,
-                   sens=None, late_dq=None):
+                   sens=None, late_dq=None, peer_out=None):
     c = meta["cumulative"]
     ty = settings["analysis"]["target_years"]
     fy = c["final_year"]
@@ -127,6 +127,42 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
         sp = p.assign(mid=p[cols].median(axis=1)).groupby("legacy_parent")["mid"].sum()
         lines.append("- **By legacy company (cumulative, median method):** " +
                      "; ".join(f"{k} side {_m(v)}" for k, v in sp.items()) + ".")
+
+    if peer_out:
+        pm = meta.get("peers") or {}
+        tc = pm.get("trend_check") or {}
+        pl = peer_out["placebo"].dropna(subset=["implied_pct_of_baseline"])
+        ev = pl[pl["is_evergy"]]
+        others = pl[~pl["is_evergy"]]
+        w = by_year[by_year["report_year"].isin(ty)]
+        lines += ["", "## Peer comparison (utilities that didn't merge)", "",
+                  f"- **Peer counterfactual:** if Evergy's cost per customer had moved like the median of "
+                  f"{pm.get('count', '?')} nearby utilities that didn't merge, cumulative {c['target_years']} "
+                  f"savings would be {_m(w['implied_peer_index'].sum())}. This is now one of the four "
+                  "methods in the range above.",
+                  f"- **Pre-merger fit ({tc.get('years', '')}):** Evergy's cost-per-customer index stayed within "
+                  f"{tc.get('mean_abs_gap_pct', float('nan')):.1f}% of the peer median on average "
+                  f"(largest gap {tc.get('max_abs_gap_pct', float('nan')):.1f}%; drift "
+                  f"{tc.get('gap_slope_pct_per_year', float('nan')):+.1f} points a year). "
+                  + ("A close pre-merger fit makes the peers a credible stand-in."
+                     if tc.get("mean_abs_gap_pct", 99) <= 5 and abs(tc.get("gap_slope_pct_per_year", 99)) <= 1.5
+                     else "The fit is loose, so read the peer method with caution."),
+                  ]
+        if not ev.empty and not others.empty:
+            e = ev.iloc[0]
+            beat = int((others["implied_pct_of_baseline"] < e["implied_pct_of_baseline"]).sum())
+            lines.append(
+                f"- **Placebo test:** treating each peer as if it had merged, Evergy's result "
+                f"({e['implied_pct_of_baseline']:+.0f}% of its 2016-17 annual cost) ranks "
+                f"{int(e['rank'])} of {len(pl)}; it is larger than {beat} of {len(others)} peers' placebo results "
+                f"(peer range {others['implied_pct_of_baseline'].min():+.0f}% to "
+                f"{others['implied_pct_of_baseline'].max():+.0f}%). "
+                + ("Evergy stands outside the range of ordinary utility-to-utility variation."
+                   if beat == len(others) else
+                   "Some peers cut costs as much without merging, so part of Evergy's reduction may reflect "
+                   "industry-wide or company-specific programs rather than the merger."))
+        lines.append("- Peers are listed in `config/settings.yaml` with their selection rules; results in "
+                     "`peer_index.csv`, `peer_panel.csv` and `peer_placebo.csv`.")
 
     if sens is not None and not sens.empty:
         lines += ["", "## How much do the excluded accounts matter?", "",

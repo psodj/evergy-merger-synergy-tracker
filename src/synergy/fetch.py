@@ -81,3 +81,34 @@ def extract_evergy(paths: Paths) -> pd.DataFrame:
         df.to_parquet(paths.interim / f"{key}.parquet", index=False)
         print(f"  {key:<13} {len(df):>7,} rows for Evergy utilities")
     return ids
+
+
+def extract_peers(paths: Paths) -> pd.DataFrame | None:
+    """Filter the raw O&M and revenue tables to the peer utilities -> data/interim/peers_*.parquet."""
+    settings = load_settings()
+    peers = settings.get("peers") or {}
+    if not peers:
+        return None
+    tables = settings["pudl"]["tables"]
+    om_raw = pd.read_parquet(
+        paths.raw / f"{tables['om']}.parquet",
+        columns=["report_year", "utility_id_ferc1", "utility_name_ferc1"],
+    )
+    ids = identify_utilities(om_raw, peers)
+    evergy_ids = set()
+    ev_file = paths.interim / "utility_identification.csv"
+    if ev_file.exists():
+        evergy_ids = set(pd.read_csv(ev_file)["utility_id_ferc1"])
+    if evergy_ids & set(ids["utility_id_ferc1"]):
+        raise ValueError("A peer pattern matched an Evergy utility. Fix config/settings.yaml peers.")
+    ids.to_csv(paths.interim / "peers_identification.csv", index=False)
+    missing = set(peers) - set(ids["company"])
+    if missing:
+        print(f"WARNING: no FERC filings matched peers {sorted(missing)}.")
+    keep = ids[["utility_id_ferc1", "company"]].drop_duplicates()
+    for key in ("om", "revenue"):
+        df = pd.read_parquet(paths.raw / f"{tables[key]}.parquet")
+        df = df[df["utility_id_ferc1"].isin(keep["utility_id_ferc1"])].merge(keep, on="utility_id_ferc1")
+        df.to_parquet(paths.interim / f"peers_{key}.parquet", index=False)
+        print(f"  peers_{key:<8} {len(df):>7,} rows for {df['company'].nunique()} peer utilities")
+    return ids

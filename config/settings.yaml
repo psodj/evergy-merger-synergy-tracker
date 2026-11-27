@@ -36,6 +36,67 @@ utilities:
     pattern: "greater missouri operations|evergy missouri west"
     short: GMO / Evergy Missouri West
 
+# Peer utilities for the fourth counterfactual: vertically integrated electric utilities in
+# the same regional markets (SPP / MISO) with no merger or acquisition of the utility over
+# 2016-2024. Their cost trend stands in for "what an Evergy-like utility did without a merger",
+# which controls for industry-wide cost changes (technology, wages, storms, regional market).
+# Excluded on purpose: Empire District (acquired by Liberty, 2017), Cleco (acquired 2016),
+# El Paso Electric (acquired 2020), and Black Hills Power (author's employer group).
+# Edit freely; every match is listed in data/interim/peers_identification.csv for review.
+peers:
+  oge:
+    label: Oklahoma Gas & Electric
+    holding: OGE Energy
+    market: SPP
+    pattern: "oklahoma gas (?:and|&) electric"
+  pso:
+    label: Public Service Co. of Oklahoma
+    holding: AEP
+    market: SPP
+    pattern: "public service (?:company|co\\.?) of oklahoma"
+  swepco:
+    label: Southwestern Electric Power Co.
+    holding: AEP
+    market: SPP
+    pattern: "southwestern electric power"
+  sps:
+    label: Southwestern Public Service
+    holding: Xcel Energy
+    market: SPP
+    pattern: "southwestern public service"
+  ameren_mo:
+    label: Union Electric (Ameren Missouri)
+    holding: Ameren
+    market: MISO
+    pattern: "union electric company"
+  ipl:
+    label: Interstate Power & Light
+    holding: Alliant Energy
+    market: MISO
+    pattern: "interstate power (?:and|&) light"
+  wpl:
+    label: Wisconsin Power & Light
+    holding: Alliant Energy
+    market: MISO
+    pattern: "wisconsin power (?:and|&) light"
+  midamerican:
+    label: MidAmerican Energy
+    holding: Berkshire Hathaway Energy
+    market: MISO
+    pattern: "midamerican energy"
+  nsp_mn:
+    label: Northern States Power (Minnesota)
+    holding: Xcel Energy
+    market: MISO
+    pattern: "northern states power.*minn"
+  entergy_ar:
+    label: Entergy Arkansas
+    holding: Entergy
+    market: MISO
+    pattern: "entergy arkansas"
+peer_settings:
+  min_peers_per_year: 5    # a year's peer index needs at least this many peers reporting
+
 analysis:
   first_year: 2012
   # Last year analyzed. 2025 data fail reconciliation for all four utilities (incomplete

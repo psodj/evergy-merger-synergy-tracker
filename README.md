@@ -85,6 +85,7 @@ Every utility files its costs with FERC every year. So the claim can be checked 
 | 2. Identify | Finds the four legacy utilities and follows them through renames (Westar → Evergy Kansas Central, etc.) | `src/synergy/identify.py` |
 | 3. Check | Logs duplicate keys, missing years and lines, totals that don't add up, and outlier swings | `src/synergy/quality.py` |
 | 4. Track synergies | Builds non-fuel O&M by FERC function and compares it to three no-merger counterfactuals and to the public target | `src/synergy/om.py` |
+| 4b. Compare with peers | Indexes Evergy's cost per customer against 10 nearby utilities that didn't merge; pre-merger fit check and placebo test | `src/synergy/peers.py` |
 | 5. Harmonize fixed assets | Compares plant mix and implied depreciation rates across the legacy books and flags gaps | `src/synergy/fixed_assets.py` |
 | 6. Report | Auto-writes the executive memo and charts; Streamlit dashboard for drill-down | `src/synergy/report.py`, `dashboard/app.py` |
 | 7. Govern | RAID log rebuilt from Evergy's public integration updates | `raid/raid_log.csv` |
@@ -111,6 +112,7 @@ pip install -e ".[dev]"
 
 make run          # re-run the analysis on the committed Evergy extract (data/interim)
 make all          # or: re-download the PUDL tables first, then run
+python -m synergy peers   # re-extract the peer utilities from downloaded tables
 make dashboard    # open the dashboard at http://localhost:8501
 make test         # run the tests
 ```
@@ -122,9 +124,9 @@ folders). It exists only to test the code.
 
 ## Design choices worth knowing
 
-- **Three counterfactuals, not one.** There's no observed "no-merger" Evergy, so the memo reports a range
-  (CPI-adjusted baseline, CPI and customer-adjusted baseline, pre-merger trend) and says when the verdict
-  depends on the method.
+- **Four counterfactuals, not one.** There's no observed "no-merger" Evergy, so the memo reports a range
+  (CPI-adjusted baseline, CPI and customer-adjusted baseline, pre-merger trend, and the cost trend of peer
+  utilities that didn't merge) and says when the verdict depends on the method.
 - **Confounders are called out, not credited.** Great Plains Energy's 2017 plant retirements were outside the
   merger plan, so production savings are treated as an upper bound; T&D, customer and A&G are the cleaner read.
 - **Data issues are logged, not fixed.** FERC Form 1 gets little quality control at the source. The log shows

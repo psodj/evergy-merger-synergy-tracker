@@ -3,14 +3,16 @@
 Approach (top-down, from public data):
   1. Build non-fuel O&M (NFOM) by FERC function for each legacy utility.
   2. Set a pre-merger baseline (default: average of 2016-2017).
-  3. Project a no-merger counterfactual three ways:
+  3. Project a no-merger counterfactual up to four ways:
        cpi_flat         baseline grows with inflation only
        cpi_per_customer baseline cost per customer x actual customers x inflation
        pre_trend        linear trend of pre-merger NFOM, extended
+       peer_index       baseline cost per customer x the median cost-per-customer trend of
+                        peer utilities that didn't merge x actual customers (see peers.py)
   4. Implied savings = counterfactual - actual. Compare to the public
      NFOM savings targets by year; variance = implied - target.
 
-Three methods give a range, not false precision. A top-down estimate can't
+Several methods give a range, not false precision. A top-down estimate can't
 isolate the merger from plant retirements, weather or storms; see the
 README's limitations section and the confounders in config/targets.yaml.
 """
@@ -56,7 +58,7 @@ ULTIMATE_CUSTOMER_LINES = [
     "public_street_and_highway_lighting", "other_sales_to_public_authorities",
     "sales_to_railroads_and_railways", "interdepartmental_sales",
 ]
-METHODS = ["cpi_flat", "cpi_per_customer", "pre_trend"]
+METHODS = ["cpi_flat", "cpi_per_customer", "pre_trend", "peer_index"]
 ACCOUNT_LABELS = {
     "transmission_of_electricity_by_others": "565 Transmission of electricity by others",
     "miscellaneous_transmission_expenses": "566 Miscellaneous transmission expenses",
@@ -118,8 +120,10 @@ def customers(revenue: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([cust, total], ignore_index=True)
 
 
-def counterfactuals(nfom: pd.Series, cust: pd.Series, settings: dict) -> pd.DataFrame:
-    """nfom, cust: Series indexed by report_year for one entity."""
+def counterfactuals(nfom: pd.Series, cust: pd.Series, settings: dict,
+                    peer_idx: pd.Series | None = None) -> pd.DataFrame:
+    """nfom, cust: Series indexed by report_year for one entity.
+    peer_idx: median peer cost-per-customer index (1.0 = 2016-17 average), or None."""
     a = settings["analysis"]
     base_years = a["baseline_years"]
     ref = max(base_years)
@@ -145,13 +149,21 @@ def counterfactuals(nfom: pd.Series, cust: pd.Series, settings: dict) -> pd.Data
         cf["pre_trend"] = [intercept + slope * y for y in years]
     else:
         cf["pre_trend"] = np.nan
+
+    if (peer_idx is not None and cust is not None
+            and all(y in cust and cust[y] > 0 and y in nfom for y in base_years)):
+        pc_base = np.mean([nfom[y] / cust[y] for y in base_years])
+        cf["peer_index"] = [pc_base * peer_idx.get(y, np.nan) * cust.get(y, np.nan) for y in years]
+    else:
+        cf["peer_index"] = np.nan
     return cf
 
 
-def synergy_by_year(fom: pd.DataFrame, cust: pd.DataFrame, targets: dict, settings: dict) -> pd.DataFrame:
+def synergy_by_year(fom: pd.DataFrame, cust: pd.DataFrame, targets: dict, settings: dict,
+                    peer_idx: pd.Series | None = None) -> pd.DataFrame:
     tot = fom[fom["company"] == "evergy_total"].groupby("report_year")["musd"].sum()
     c = cust[cust["company"] == "evergy_total"].set_index("report_year")["customers"]
-    cf = counterfactuals(tot, c, settings)
+    cf = counterfactuals(tot, c, settings, peer_idx)
     out = cf.copy()
     out.insert(0, "actual_nfom", tot)
     out.insert(1, "customers", c.reindex(out.index))
@@ -181,7 +193,8 @@ def synergy_by_function(fom: pd.DataFrame, settings: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def synergy_by_parent(fom: pd.DataFrame, cust: pd.DataFrame, companies: dict, settings: dict) -> pd.DataFrame:
+def synergy_by_parent(fom: pd.DataFrame, cust: pd.DataFrame, companies: dict, settings: dict,
+                      peer_idx: pd.Series | None = None) -> pd.DataFrame:
     """Implied savings split between the Westar side and the Great Plains side."""
     parent = {k: v["legacy_parent"] for k, v in companies.items()}
     f = fom[fom["company"] != "evergy_total"].assign(parent=lambda d: d["company"].map(parent))
@@ -190,7 +203,7 @@ def synergy_by_parent(fom: pd.DataFrame, cust: pd.DataFrame, companies: dict, se
     for p, g in f.groupby("parent"):
         s = g.groupby("report_year")["musd"].sum()
         cc = c[c["parent"] == p].groupby("report_year")["customers"].sum()
-        cf = counterfactuals(s, cc, settings)
+        cf = counterfactuals(s, cc, settings, peer_idx)
         for y in s.index:
             rows.append({"report_year": y, "legacy_parent": p, "actual_nfom": s[y],
                          "customers": cc.get(y, np.nan),
@@ -222,7 +235,7 @@ def cumulative_summary(by_year: pd.DataFrame, targets: dict, settings: dict,
     }
 
 
-def exclusion_sensitivity(wide, cust, targets, settings, exclusions: dict) -> pd.DataFrame:
+def exclusion_sensitivity(wide, cust, targets, settings, exclusions: dict, peer_data=None) -> pd.DataFrame:
     """Cumulative implied savings over the target window under alternative exclusion sets.
 
     Answers: how much does the headline depend on each excluded account?
@@ -230,7 +243,11 @@ def exclusion_sensitivity(wide, cust, targets, settings, exclusions: dict) -> pd
     ty = settings["analysis"]["target_years"]
 
     def run(excl):
-        by = synergy_by_year(function_om(wide, excl), cust, targets, settings)
+        pidx = None
+        if peer_data is not None:
+            from .peers import peer_index  # local import avoids a cycle
+            pidx = peer_index(peer_data[0], peer_data[1], excl, settings)
+        by = synergy_by_year(function_om(wide, excl), cust, targets, settings, pidx)
         w = by[by["report_year"].isin(ty)]
         return {"implied_low": w["implied_low"].sum(), "implied_mid": w["implied_mid"].sum(),
                 "implied_high": w["implied_high"].sum(),

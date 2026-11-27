@@ -60,14 +60,39 @@ The reported (unadjusted) view is kept in `*_reported.csv` and in the dashboard 
 
 ## 4. Counterfactuals: what would costs have been without the merger?
 
-There's no observed "no-merger" Evergy, so the analysis uses three counterfactuals
-and reports the range:
+There's no observed "no-merger" Evergy, so the analysis uses four counterfactuals
+and reports the range (the headline is the median of the four):
 
 1. **cpi_flat:** the average real NFOM for 2016-17, grown with CPI-U.
 2. **cpi_per_customer:** the 2016-17 real NFOM per customer, times actual customers, grown with CPI-U. This adjusts for customer growth.
 3. **pre_trend:** a linear trend fitted to pre-merger NFOM (2012-17), extended forward.
 
-Implied savings = counterfactual − actual. Variance = implied (median of the three) − target.
+4. **peer_index:** Evergy's 2016-17 cost per customer, times the median cost-per-customer trend of
+   peer utilities that didn't merge, times Evergy's actual customers. This is the only method that
+   controls for industry-wide cost changes.
+
+Implied savings = counterfactual − actual.
+
+### Peer utilities
+
+Ten vertically integrated electric utilities in the same regional markets (SPP and MISO) with no merger or
+acquisition of the utility during 2016-2024: OG&E, PSO, SWEPCO, SPS, Ameren Missouri, Interstate Power &
+Light, Wisconsin Power & Light, MidAmerican, NSP-Minnesota and Entergy Arkansas (list and rules in
+`config/settings.yaml`). Each peer's non-fuel O&M gets the same adjustments as Evergy's, is divided by its retail
+customers, and is indexed to its own 2016-17 average. The peer index is the median across peers (at least 5
+reporting in a year).
+
+Two checks on whether the peers are a fair stand-in:
+
+- **Pre-merger fit:** over 2012-2017, how closely Evergy's index tracked the peer median (average and largest
+  gap, and whether the gap drifted). A loose fit weakens the method.
+- **Placebo test:** each peer is treated as if it had merged and measured against the other peers' median.
+  If Evergy's savings (as a % of its 2016-17 cost) sit far outside the peers' placebo results, the drop is
+  unlikely to be ordinary utility-to-utility variation. Peers that ran their own cost programs will show up
+  here too, which is the point: it shows how much a utility can cut without merging.
+
+Peers also ran efficiency programs and retired plants, so this method credits the merger only with the
+reduction *beyond* what comparable utilities achieved. That makes it the strictest test of attribution. Variance = implied (median of the three) − target.
 
 2018 is left out of the baseline because the merger closed on June 4, 2018.
 
@@ -98,7 +123,8 @@ Issues are logged, never silently "fixed".
 
 **What the result does and doesn't show.** The estimate shows non-fuel O&M fell well below several
 no-merger paths, by amounts consistent with the merger savings plan. It doesn't prove the merger caused all of
-the reduction. A comparison against similar utilities that didn't merge would strengthen attribution (planned).
+the reduction. The peer comparison (method 4) is the strongest attribution test available from public data, but it
+can't rule out Evergy-specific changes unrelated to the merger.
 
 - **Attribution:** a top-down method can't separate merger savings from plant
   retirements, storms, weather or accounting reclassifications. Great Plains Energy's

@@ -120,9 +120,60 @@ def nfom_actual_vs_counterfactual(by_year, path, synthetic):
     plt.close(fig)
 
 
-def render_all(out_dir, by_year, by_fn, rates, settings, synthetic):
+def peer_index_chart(idx, settings, path, synthetic):
+    d = idx.dropna(subset=["evergy_index"]).sort_values("report_year")
+    close = max(settings["analysis"]["baseline_years"])
+    fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
+    ax.fill_between(d["report_year"], d["peer_p25"] * 100, d["peer_p75"] * 100, color="#e1e1e1",
+                    linewidth=0, label="Peers, middle 50%")
+    ax.plot(d["report_year"], d["peer_median"] * 100, color=TARGET, linewidth=2, linestyle="--",
+            label="Peer median (no merger)")
+    ax.plot(d["report_year"], d["evergy_index"] * 100, color=BLUE, linewidth=2, marker="o", markersize=5,
+            label="Evergy (merged mid-2018)")
+    ax.axvline(close + 0.5, color=INK2, linewidth=0.8, linestyle=":")
+    ax.text(close + 0.6, ax.get_ylim()[1], "merger closes", fontsize=8, color=INK2, va="top")
+    ax.set_ylabel("Cost per customer, 2016-17 = 100", color=INK2, fontsize=9)
+    _style(ax, "Evergy vs. utilities that didn't merge",
+           "Non-fuel O&M per retail customer (adjusted view), each utility indexed to its own 2016-17 average.")
+    ax.legend(frameon=False, fontsize=8, loc="best", labelcolor=INK)
+    ax.set_xticks(d["report_year"])
+    ax.tick_params(axis="x", rotation=45)
+    _watermark(fig, synthetic)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def placebo_chart(pl, settings, path, synthetic):
+    d = pl.dropna(subset=["implied_pct_of_baseline"]).sort_values("implied_pct_of_baseline")
+    ty = settings["analysis"]["target_years"]
+    fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
+    colors = [BLUE if e else TARGET for e in d["is_evergy"]]
+    ax.barh(d["label"], d["implied_pct_of_baseline"], color=colors, height=0.6)
+    ax.axvline(0, color=INK2, linewidth=0.8)
+    pad = 0.012 * (d["implied_pct_of_baseline"].abs().max() or 1)
+    for i, v in enumerate(d["implied_pct_of_baseline"]):
+        ax.text(v + (pad if v >= 0 else -pad), i, f"{v:+.0f}%", va="center",
+                ha="left" if v >= 0 else "right", fontsize=8, color=INK)
+    ax.margins(x=0.12)
+    ax.set_xlabel(f"Cumulative {min(ty)}-{max(ty)} savings vs. peer path, % of 2016-17 annual cost",
+                  color=INK2, fontsize=9)
+    _style(ax, "Placebo test: is Evergy's result unusual?",
+           "Each peer is treated as if it had merged and measured against the other peers. Blue = Evergy.")
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.grid(axis="y", visible=False)
+    _watermark(fig, synthetic)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def render_all(out_dir, by_year, by_fn, rates, settings, synthetic, peer_out=None):
     cdir = out_dir / "charts"
     cdir.mkdir(exist_ok=True)
     target_vs_implied(by_year, settings, cdir / "target_vs_implied.png", synthetic)
     savings_by_function(by_fn, settings, cdir / "savings_by_function.png", synthetic)
     nfom_actual_vs_counterfactual(by_year, cdir / "nfom_actual_vs_counterfactual.png", synthetic)
+    if peer_out:
+        peer_index_chart(peer_out["index"], settings, cdir / "peer_index.png", synthetic)
+        placebo_chart(peer_out["placebo"], settings, cdir / "peer_placebo.png", synthetic)

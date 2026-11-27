@@ -82,7 +82,7 @@ if meta["synthetic"]:
     st.error("SYNTHETIC TEST DATA. These numbers are generated to test the code and say nothing "
              "about Evergy. Run `make all` to load the real FERC data.", icon="⚠️")
 
-tabs = st.tabs(["Summary", "Synergy tracker", "By function", "Fixed assets", "Data quality", "RAID log", "Sources"])
+tabs = st.tabs(["Summary", "Synergy tracker", "Peer comparison", "By function", "Fixed assets", "Data quality", "RAID log", "Sources"])
 
 # ---------------------------------------------------------------- Summary
 with tabs[0]:
@@ -95,7 +95,7 @@ with tabs[0]:
               f"{c['final_year_implied_mid'] - c['final_year_target']:+,.0f}M vs target")
     k4.metric("Data-quality flags", f"{sum(meta['data_quality_counts'].values())}",
               f"{meta['data_quality_counts'].get('error', 0)} errors", delta_color="off")
-    st.caption(f"Implied range across three counterfactual methods: ${c['implied_low_total']:,.0f}M "
+    st.caption(f"Implied range across the counterfactual methods: ${c['implied_low_total']:,.0f}M "
                f"to ${c['implied_high_total']:,.0f}M. PUDL release `{meta['pudl_release']}`, "
                f"generated {meta['generated']}.")
     findings = (choice / "findings.md").read_text()
@@ -122,7 +122,7 @@ with tabs[1]:
     fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.05, hovermode="x unified")
     st.plotly_chart(fig, width="stretch")
     st.caption("Gray = savings promised to regulators. Blue = savings estimated from FERC filings "
-               "(middle of three methods); the thin line on each blue bar spans the low and high estimates. "
+               "(median of the methods); the thin line on each blue bar spans the low and high estimates. "
                "Blue taller than gray = promise beaten.")
 
     fig2 = go.Figure()
@@ -133,12 +133,14 @@ with tabs[1]:
     st.plotly_chart(layout(fig2, "Non-fuel O&M, all four legacy utilities"), width="stretch")
 
     show = by[["report_year", "actual_nfom", "cpi_flat", "cpi_per_customer", "pre_trend",
+               *(["peer_index"] if "peer_index" in by else []),
                "implied_low", "implied_mid", "implied_high", "target_nfom", "variance_mid_vs_target",
                "nfom_per_customer_usd"]]
     st.dataframe(show.style.format(precision=1, na_rep="-"), width="stretch", hide_index=True)
     st.caption("Counterfactuals: **cpi_flat** = 2016-17 baseline grown with CPI-U; **cpi_per_customer** = "
                "baseline cost per customer x actual customers x CPI; **pre_trend** = linear trend of "
-               "pre-merger NFOM. Implied savings = counterfactual - actual.")
+               "pre-merger NFOM; **peer_index** = baseline cost per customer x the median cost-per-customer "
+               "trend of utilities that didn't merge x actual customers. Implied savings = counterfactual - actual.")
 
     sens_file = choice / "exclusion_sensitivity.csv"
     if sens_file.exists():
@@ -161,8 +163,61 @@ with tabs[1]:
                          line=dict(color=[BLUE, "#f47230"][i % 2], width=2), hovertemplate="$%{y:,.0f}M")
     st.plotly_chart(layout(fig3, "Implied savings by legacy company (median method)"), width="stretch")
 
-# ------------------------------------------------------------ By function
+# ------------------------------------------------------- Peer comparison
 with tabs[2]:
+    pi_file, pl_file = choice / "peer_index.csv", choice / "peer_placebo.csv"
+    if not pi_file.exists():
+        st.info("No peer data yet. In your Codespace run `python -m synergy peers`, then `python -m synergy run`.")
+    else:
+        pi = pd.read_csv(pi_file).dropna(subset=["evergy_index"])
+        pm = meta.get("peers") or {}
+        tc = pm.get("trend_check") or {}
+        k1, k2, k3 = st.columns(3)
+        by_all = d["by_year"]
+        tw = by_all[by_all["report_year"].isin(ty)]
+        if "implied_peer_index" in tw:
+            k1.metric(f"Savings vs. peer path, {min(ty)}-{max(ty)}", f"${tw['implied_peer_index'].sum():,.0f}M")
+        k2.metric(f"Pre-merger fit ({tc.get('years', '')})", f"{tc.get('mean_abs_gap_pct', float('nan')):.1f}% avg gap")
+        if pm.get("evergy_placebo_rank"):
+            k3.metric("Placebo rank", f"{pm['evergy_placebo_rank']} of {pm.get('placebo_n')}")
+        fig = go.Figure()
+        fig.add_scatter(x=pi["report_year"], y=pi["peer_p75"] * 100, mode="lines", line=dict(width=0),
+                        showlegend=False, hoverinfo="skip")
+        fig.add_scatter(x=pi["report_year"], y=pi["peer_p25"] * 100, mode="lines", line=dict(width=0),
+                        fill="tonexty", fillcolor="rgba(156,156,156,0.18)", name="Peers, middle 50%",
+                        hoverinfo="skip")
+        fig.add_scatter(x=pi["report_year"], y=pi["peer_median"] * 100, name="Peer median (no merger)",
+                        line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="%{y:.0f}")
+        fig.add_scatter(x=pi["report_year"], y=pi["evergy_index"] * 100, name="Evergy (merged mid-2018)",
+                        line=dict(color=BLUE, width=2), mode="lines+markers", hovertemplate="%{y:.0f}")
+        fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
+        st.plotly_chart(layout(fig, "Cost per customer: Evergy vs. utilities that didn't merge",
+                               "Index, 2016-17 average = 100"), width="stretch")
+        st.caption("Non-fuel O&M per retail customer (adjusted view). Each utility is indexed to its own "
+                   "2016-17 average, so the chart compares trends, not cost levels. Before the merger, the "
+                   "lines should move together; after it, the gap is the peer-based saving.")
+        if pl_file.exists():
+            pl = pd.read_csv(pl_file).dropna(subset=["implied_pct_of_baseline"]).sort_values("implied_pct_of_baseline")
+            fig = go.Figure(go.Bar(
+                x=pl["implied_pct_of_baseline"], y=pl["label"], orientation="h",
+                marker_color=[BLUE if e else GRAY for e in pl["is_evergy"]],
+                text=[f"{v:+.0f}%" for v in pl["implied_pct_of_baseline"]], textposition="outside",
+                hovertemplate="%{y}: %{x:+.1f}%<extra></extra>"))
+            fig = layout(fig, "Placebo test: is Evergy's result unusual?", ytitle="")
+            fig.update_layout(hovermode="closest", height=420,
+                              xaxis_title=f"Cumulative {min(ty)}-{max(ty)} savings vs. peer path, % of 2016-17 annual cost")
+            st.plotly_chart(fig, width="stretch")
+            st.caption("Each peer is treated as if it had merged and measured against the other peers. If "
+                       "Evergy's bar is far beyond every gray bar, its cost drop is unlikely to be ordinary "
+                       "utility-to-utility variation.")
+        pp = choice / "peer_panel.csv"
+        if pp.exists():
+            with st.expander("Peer data"):
+                st.dataframe(pd.read_csv(pp), width="stretch", hide_index=True)
+                st.caption("Peer list and selection rules: config/settings.yaml (peers).")
+
+# ------------------------------------------------------------ By function
+with tabs[3]:
     bf = d["by_fn"]
     years = sorted(bf["report_year"].unique())
     default = max(ty) if max(ty) in years else years[-1]
@@ -182,7 +237,7 @@ with tabs[2]:
                "outside the merger plan, so read savings there as an upper bound.")
 
 # ---------------------------------------------------------- Fixed assets
-with tabs[3]:
+with tabs[4]:
     rates = d["rates"][d["rates"]["function"] != "total"].copy()
     fns = [f for f in FN_LABELS if f in set(rates["function"])]
     fn = st.selectbox("Plant function", fns, format_func=FN_LABELS.get,
@@ -223,7 +278,7 @@ with tabs[3]:
     st.plotly_chart(fig, width="stretch")
 
 # ---------------------------------------------------------- Data quality
-with tabs[4]:
+with tabs[5]:
     dq = d["dq"]
     sev = st.multiselect("Severity", ["error", "warning", "info"], default=["error", "warning", "info"])
     dq = dq[dq["severity"].isin(sev)].assign(company=lambda x: x["company"].map(short).fillna(x["company"]))
@@ -238,7 +293,7 @@ with tabs[4]:
                f"{settings['analysis']['yoy_flag_threshold']:.0%}.")
 
 # -------------------------------------------------------------- RAID log
-with tabs[5]:
+with tabs[6]:
     raid = pd.read_csv(ROOT / "raid" / "raid_log.csv")
     types = st.multiselect("Type", sorted(raid["type"].unique()), default=sorted(raid["type"].unique()))
     st.dataframe(raid[raid["type"].isin(types)], width="stretch", hide_index=True,
@@ -247,7 +302,7 @@ with tabs[5]:
                "'Fact' rows restate the filing; owner roles are illustrative, not named people.")
 
 # --------------------------------------------------------------- Sources
-with tabs[6]:
+with tabs[7]:
     st.markdown(f"- Data: [PUDL](https://catalyst.coop/pudl/) FERC Form 1 tables, release `{meta['pudl_release']}`")
     g = targets["gross_efficiencies"]
     st.markdown(f"- Targets: [{g['source'].strip()}]({g['source_url']})")

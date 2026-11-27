@@ -16,6 +16,7 @@ def demo(tmp_path_factory):
     p = Paths(root / "data", root / "out").ensure()
     synthetic.write_fixture(p)
     fetch.extract_evergy(p)
+    fetch.extract_peers(p)
     meta = pipeline.run(p, synthetic=True)
     return p, meta
 
@@ -87,3 +88,28 @@ def test_demo_savings_appear_after_close(demo):
     assert abs(by.loc[2017, "implied_mid"]) < 25          # baseline year ~ 0
     assert by.loc[2021, "implied_low"] > 0               # fixture builds in savings
     assert by.loc[2022, "target_nfom"] == pytest.approx(146.3)
+
+
+def test_peer_extract_excludes_evergy_and_decoy(demo):
+    p, _ = demo
+    ids = pd.read_csv(p.interim / "peers_identification.csv")
+    ev = pd.read_csv(p.interim / "utility_identification.csv")
+    assert not set(ids["utility_id_ferc1"]) & set(ev["utility_id_ferc1"])
+    assert not ids["utility_name_ferc1"].str.contains("Decoy").any()
+    assert ids["company"].nunique() == 6
+
+
+def test_peer_counterfactual_is_a_fourth_method(demo):
+    p, meta = demo
+    by = pd.read_csv(p.output_dir / "synergy_by_year.csv").set_index("report_year")
+    assert by["peer_index"].notna().all()
+    assert by.loc[2021, "implied_peer_index"] > 0
+    assert meta["peers"]["trend_check"]["mean_abs_gap_pct"] < 5   # fixture peers track Evergy pre-merger
+
+
+def test_placebo_ranks_evergy_and_catches_peer_program(demo):
+    p, meta = demo
+    pl = pd.read_csv(p.output_dir / "peer_placebo.csv")
+    assert meta["peers"]["evergy_placebo_rank"] == 1
+    others = pl[~pl["is_evergy"]].set_index("company")["implied_pct_of_baseline"]
+    assert others.idxmax() == "sps"   # the fixture's peer-level cost program stands out among peers
