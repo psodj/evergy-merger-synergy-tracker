@@ -29,9 +29,9 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 529.3116931904574,
+    "implied_low_total": 529.311693190461,
     "implied_mid_total": 908.3765375319115,
-    "implied_high_total": 1111.299314446164,
+    "implied_high_total": 1111.2993144461625,
     "final_year": 2022,
     "final_year_target": 146.3,
     "final_year_implied_mid": 382.5395722311889
@@ -48,12 +48,12 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 1129.892691318979,
-    "implied_mid_total": 1354.996865624413,
-    "implied_high_total": 1542.0252203880243,
+    "implied_low_total": 1129.8926913189787,
+    "implied_mid_total": 1354.9968656244273,
+    "implied_high_total": 1542.0252203880677,
     "final_year": 2022,
     "final_year_target": 146.3,
-    "final_year_implied_mid": 453.3589018128698
+    "final_year_implied_mid": 453.3589018128696
   },
   "adjusted_exclusions": {
     "transmission_of_electricity_by_others": "transmission",
