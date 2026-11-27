@@ -42,13 +42,14 @@ def layout(fig, title, ytitle="$ millions"):
 
 
 @st.cache_data
-def load(folder: str):
+def load(folder: str, view: str):
     f = Path(folder)
     read = lambda n: pd.read_csv(f / n)  # noqa: E731
+    sfx = "_reported" if view == "reported" and (f / "synergy_by_year_reported.csv").exists() else ""
     return {
         "meta": json.loads((f / "summary.json").read_text()),
-        "by_year": read("synergy_by_year.csv"),
-        "by_fn": read("synergy_by_function.csv"),
+        "by_year": read(f"synergy_by_year{sfx}.csv"),
+        "by_fn": read(f"synergy_by_function{sfx}.csv"),
         "by_parent": read("synergy_by_legacy_parent.csv"),
         "rates": read("depreciation_rates.csv"),
         "gaps": read("harmonization_gaps.csv"),
@@ -63,8 +64,12 @@ if not options:
     st.stop()
 choice = st.sidebar.radio("Data", options, format_func=lambda p: "Real (PUDL FERC Form 1)"
                           if p == REAL else "SYNTHETIC test data")
-d = load(str(choice))
+view = st.sidebar.radio("O&M view", ["adjusted", "reported"], format_func=lambda v: {
+    "adjusted": "Adjusted (pass-throughs removed)", "reported": "As reported"}[v])
+d = load(str(choice), view)
 meta = d["meta"]
+if view == "reported" and meta.get("cumulative_reported"):
+    meta = {**meta, "cumulative": meta["cumulative_reported"]}
 settings = yaml.safe_load((ROOT / "config" / "settings.yaml").read_text())
 targets = yaml.safe_load((ROOT / "config" / "targets.yaml").read_text())
 short = {k: v["short"] for k, v in settings["utilities"].items()}

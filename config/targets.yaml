@@ -58,6 +58,7 @@ company_claims:
     source_url: https://sunflowerstatejournal.com/wp-content/uploads/2023/07/S202304251455548747.pdf
   - claim: More than $1 billion in operating cost savings in the first five years since the merger.
     as_of: 2023
+    cumulative_musd: 1000      # five-year cumulative, used as a cross-check in the memo
     source: Evergy newsroom, 2023-11-21.
     source_url: https://newsroom.evergy.com/2023-11-21-Kansas-Corporation-Commission-approves-Evergys-Kansas-rate-case-settlement
   - claim: 2018 gross savings ahead of target; net savings short of target because of higher-than-expected severance (voluntary exit program).

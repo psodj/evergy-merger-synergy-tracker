@@ -26,17 +26,30 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     a = settings["analysis"]
     d = load_interim(paths)
     for k in d:
-        d[k] = d[k][d[k]["report_year"] >= a["first_year"]]
+        d[k] = d[k][(d[k]["report_year"] >= a["first_year"])
+                    & (d[k]["report_year"] <= a.get("last_year", 9999))]
     years = sorted(d["om"]["report_year"].unique().tolist())
 
     # --- O&M synergy tracking -------------------------------------------
+    # Two views: "reported" NFOM, and "adjusted" NFOM with pass-through and
+    # accounting-driven accounts removed (config: analysis.adjusted_exclusions).
+    # The adjusted view is the headline.
     wide = om.om_wide(d["om"])
-    fom = om.function_om(wide)
+    excl = a.get("adjusted_exclusions") or {}
     cust = om.customers(d["revenue"])
+    fom_rep = om.function_om(wide)
+    fom = om.function_om(wide, excl)
+    by_year_rep = om.synergy_by_year(fom_rep, cust, targets, settings)
+    by_fn_rep = om.synergy_by_function(fom_rep, settings)
     by_year = om.synergy_by_year(fom, cust, targets, settings)
     by_fn = om.synergy_by_function(fom, settings)
     by_parent = om.synergy_by_parent(fom, cust, settings["utilities"], settings)
-    cumulative = om.cumulative_summary(by_year, targets, settings)
+    cumulative = om.cumulative_summary(by_year, targets, settings, by_fn)
+    cumulative_rep = om.cumulative_summary(by_year_rep, targets, settings, by_fn_rep)
+    items = om.line_items(wide)
+    excluded = (items[items["expense_type"].isin(excl)]
+                .pivot_table(index="report_year", columns="expense_type", values="musd", aggfunc="sum")
+                .reset_index())
 
     # --- Fixed-asset harmonization --------------------------------------
     plant_fn = fa.plant_by_function(d["plant"])
@@ -57,9 +70,14 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     # --- Write ------------------------------------------------------------
     o = paths.output_dir
     fom.to_csv(o / "nfom_by_function.csv", index=False)
+    fom_rep.to_csv(o / "nfom_by_function_reported.csv", index=False)
+    items.to_csv(o / "om_line_items.csv", index=False)
+    excluded.to_csv(o / "adjusted_exclusions_by_year.csv", index=False)
     cust.to_csv(o / "customers.csv", index=False)
     by_year.to_csv(o / "synergy_by_year.csv", index=False)
+    by_year_rep.to_csv(o / "synergy_by_year_reported.csv", index=False)
     by_fn.to_csv(o / "synergy_by_function.csv", index=False)
+    by_fn_rep.to_csv(o / "synergy_by_function_reported.csv", index=False)
     by_parent.to_csv(o / "synergy_by_legacy_parent.csv", index=False)
     plant_fn.to_csv(o / "plant_by_function.csv", index=False)
     rates.to_csv(o / "depreciation_rates.csv", index=False)
@@ -74,12 +92,14 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
         "pudl_release": settings["pudl"]["release"],
         "years": [int(y) for y in years],
         "cumulative": cumulative,
+        "cumulative_reported": cumulative_rep,
+        "adjusted_exclusions": excl,
         "data_quality_counts": dq["severity"].value_counts().to_dict(),
         "utilities": pd.read_csv(ids_file).to_dict("records") if ids_file.exists() else [],
     }
     (o / "summary.json").write_text(json.dumps(meta, indent=2, default=str))
 
     charts.render_all(o, by_year, by_fn, rates, settings, synthetic)
-    report.write_findings(o, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings)
+    report.write_findings(o, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items)
     print(f"Wrote outputs to {o}")
     return meta

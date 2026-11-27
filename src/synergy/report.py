@@ -6,9 +6,12 @@ on a newer PUDL release refreshes the memo with no hand edits.
 
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 
 from .fixed_assets import PLANT_FUNCTIONS
+from .om import FUNCTION_LINES
 
 FN_NAMES = {**{v: v.replace("_", " ").capitalize() for v in PLANT_FUNCTIONS.values()}}
 
@@ -25,7 +28,26 @@ def _verdict(implied_low, implied_high, target):
     return "is **within the range** of the target, so the answer depends on the counterfactual method"
 
 
-def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings):
+SUBTOTAL = re.compile(r"(operations?_expenses?|maintenance_expenses?|_expenses?_electric|"
+                      r"^power_production_expenses.*|administrative_and_general_operation_expense|"
+                      r"other_power_supply_expense|regional_market_expenses)$")
+
+
+def swing_drivers(items, company, year, n=3):
+    """Largest year-over-year moves among leaf line items for one utility."""
+    if items is None:
+        return []
+    it = items[(items["company"] == company) & items["report_year"].isin([year - 1, year])]
+    it = it[~it["expense_type"].isin(FUNCTION_LINES.values()) & ~it["expense_type"].str.contains(SUBTOTAL)]
+    w = it.pivot_table(index="expense_type", columns="report_year", values="musd", aggfunc="sum").fillna(0)
+    if year - 1 not in w or year not in w:
+        return []
+    chg = (w[year] - w[year - 1])
+    top = chg.reindex(chg.abs().sort_values(ascending=False).index).head(n)
+    return [(k, v) for k, v in top.items() if abs(v) >= 1]
+
+
+def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items=None):
     c = meta["cumulative"]
     ty = settings["analysis"]["target_years"]
     fy = c["final_year"]
@@ -45,8 +67,10 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
     if not c["complete"]:
         lines.append(f"- Data covers only {c['years_available']} of the {c['target_years']} target window; "
                      "the cumulative comparison below is partial.")
+    cr = meta.get("cumulative_reported")
+    excl = meta.get("adjusted_exclusions") or {}
     lines += [
-        f"- **Cumulative {c['target_years']}:** FERC filings imply non-fuel O&M savings of "
+        f"- **Cumulative {c['target_years']} (adjusted view):** FERC filings imply non-fuel O&M savings of "
         f"{_m(c['implied_low_total'])}-{_m(c['implied_high_total'])} (median method {_m(c['implied_mid_total'])}) "
         f"against a public NFOM target of {_m(c['target_nfom_total'])}. The estimate "
         f"{_verdict(c['implied_low_total'], c['implied_high_total'], c['target_nfom_total'])}.",
@@ -54,6 +78,25 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
         f"{_m(c['final_year_target'])} "
         f"({_m(c['final_year_implied_mid'] - c['final_year_target'])} variance).",
     ]
+    if c.get("implied_cpi_flat_ex_production_total") is not None:
+        lines.append(
+            f"- **Without production:** {_m(c['implied_cpi_flat_ex_production_total'])} of the cumulative "
+            "implied savings (CPI method) comes from transmission, distribution, customer and A&G functions. "
+            "Production savings overlap with plant retirements that were outside the merger plan, so this "
+            "is the more conservative read.")
+    for cl in targets.get("company_claims", []):
+        if cl.get("cumulative_musd"):
+            lines.append(
+                f"- **Cross-check:** Evergy itself said ({cl['as_of']}) it saved more than "
+                f"{_m(cl['cumulative_musd'])} in operating costs in the first five years, well above the "
+                f"original target. This estimate's median of {_m(c['implied_mid_total'])} is "
+                f"{c['implied_mid_total'] / cl['cumulative_musd']:.1f}x that figure. Note the company's "
+                "number covers all operating costs, not just non-fuel O&M.")
+    if cr and excl:
+        lines.append(
+            f"- **Adjusted vs. reported:** the adjusted view removes {len(excl)} accounts that are passed "
+            f"through or swing for accounting reasons ({', '.join(f'`{k}`' for k in excl)}). On reported "
+            f"NFOM the cumulative median would be {_m(cr['implied_mid_total'])}.")
 
     fn = by_fn[by_fn["report_year"] == fy].sort_values("implied_savings", ascending=False)
     if not fn.empty:
@@ -102,6 +145,24 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
               f"{counts.get('info', 0)} informational flags. See `data_quality_log.csv`.", ""]
     for chk, n in dq.groupby("check").size().sort_values(ascending=False).items():
         lines.append(f"- `{chk}`: {n}")
+
+    short = {k: v["short"] for k, v in settings["utilities"].items()}
+    big = dq[(dq["check"] == "large_yoy_change") & dq["value"].notna()].copy()
+    if not big.empty and items is not None:
+        lines += ["", "### What drove the biggest swings", "",
+                  "Largest line-item moves behind each flagged swing over $15M "
+                  "(see `om_line_items.csv`):", ""]
+        seen = set()
+        for r in big.itertuples():
+            key = (r.company, r.report_year)
+            if key in seen:
+                continue
+            drivers = swing_drivers(items, r.company, int(r.report_year))
+            if not drivers or max(abs(v) for _, v in drivers) < 15:
+                continue
+            seen.add(key)
+            lines.append(f"- **{short.get(r.company, r.company)}, {int(r.report_year)}:** " +
+                         "; ".join(f"`{k}` {v:+,.0f}M" for k, v in drivers))
 
     lines += ["", "## Read with care", "",
               "- This is a top-down estimate. It can't separate merger savings from plant retirements, "

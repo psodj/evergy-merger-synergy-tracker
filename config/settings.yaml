@@ -38,6 +38,16 @@ utilities:
 
 analysis:
   first_year: 2012
+  # Last year analyzed. 2025 filings failed reconciliation for all four utilities
+  # in the first real run (likely incomplete/preliminary), so the window stops at 2024.
+  last_year: 2024
+  # Accounts removed from the "adjusted" (controllable) NFOM view: costs that are
+  # passed through or swing for reasons unrelated to merger efficiency.
+  # Key = PUDL expense_type, value = the function it is removed from.
+  adjusted_exclusions:
+    transmission_of_electricity_by_others: transmission   # acct 565: RTO/third-party transmission charges
+    customer_assistance_expenses: customer_service        # acct 908: energy-efficiency program spend (rider-recovered)
+    employee_pensions_and_benefits: admin_general         # acct 926: pension/benefit accounting swings
   # Pre-merger baseline. 2018 is excluded because the merger closed mid-year.
   baseline_years: [2016, 2017]
   target_years: [2018, 2019, 2020, 2021, 2022]

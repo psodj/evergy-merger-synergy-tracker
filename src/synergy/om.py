@@ -68,13 +68,27 @@ def om_wide(om: pd.DataFrame) -> pd.DataFrame:
                           values="dollar_value", aggfunc="sum")
 
 
-def function_om(wide: pd.DataFrame) -> pd.DataFrame:
-    """NFOM by function, $ millions, long format incl. an 'evergy_total' company."""
+def line_items(wide: pd.DataFrame) -> pd.DataFrame:
+    """Every schedule-320 line, $ millions, long format: the drill-down behind each function."""
+    long = (wide / 1e6).reset_index().melt(["company", "report_year"], var_name="expense_type",
+                                            value_name="musd")
+    return long.dropna(subset=["musd"])
+
+
+def function_om(wide: pd.DataFrame, exclusions: dict | None = None) -> pd.DataFrame:
+    """NFOM by function, $ millions, long format incl. an 'evergy_total' company.
+
+    exclusions: {expense_type: function}. Each listed line is subtracted from
+    its function (the "adjusted" view). None = NFOM as reported.
+    """
     out = pd.DataFrame(index=wide.index)
     for fn, line in FUNCTION_LINES.items():
         out[fn] = wide[line] if line in wide else 0.0
     fuel = [c for c in FUEL_AND_PURCHASED_POWER if c in wide]
     out["production_nonfuel"] = out["production_nonfuel"] - wide[fuel].fillna(0).sum(axis=1)
+    for line, fn in (exclusions or {}).items():
+        if line in wide:
+            out[fn] = out[fn] - wide[line].fillna(0)
     out = out.fillna(0) / 1e6
     long = out.reset_index().melt(["company", "report_year"], var_name="function", value_name="musd")
     total = long.groupby(["report_year", "function"], as_index=False)["musd"].sum()
@@ -175,11 +189,17 @@ def synergy_by_parent(fom: pd.DataFrame, cust: pd.DataFrame, companies: dict, se
     return pd.DataFrame(rows)
 
 
-def cumulative_summary(by_year: pd.DataFrame, targets: dict, settings: dict) -> dict:
+def cumulative_summary(by_year: pd.DataFrame, targets: dict, settings: dict,
+                       by_fn: pd.DataFrame | None = None) -> dict:
     ty = settings["analysis"]["target_years"]
     w = by_year[by_year["report_year"].isin(ty)]
     complete = set(ty).issubset(set(w["report_year"]))
+    ex_prod = None
+    if by_fn is not None:
+        f = by_fn[by_fn["report_year"].isin(ty) & (by_fn["function"] != "production_nonfuel")]
+        ex_prod = float(f["implied_savings"].sum())
     return {
+        "implied_cpi_flat_ex_production_total": ex_prod,
         "target_years": f"{min(ty)}-{max(ty)}",
         "years_available": sorted(int(y) for y in w["report_year"]),
         "complete": complete,
