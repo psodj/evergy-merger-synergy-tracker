@@ -57,6 +57,15 @@ ULTIMATE_CUSTOMER_LINES = [
     "sales_to_railroads_and_railways", "interdepartmental_sales",
 ]
 METHODS = ["cpi_flat", "cpi_per_customer", "pre_trend"]
+ACCOUNT_LABELS = {
+    "transmission_of_electricity_by_others": "565 Transmission of electricity by others",
+    "miscellaneous_transmission_expenses": "566 Miscellaneous transmission expenses",
+    "scheduling_system_control_and_dispatch_services": "561.4 Scheduling, system control & dispatch",
+    "reliability_planning_and_standards_development_services": "561.8 Reliability planning & standards",
+    "regional_market_expenses": "575 Regional market expenses",
+    "customer_assistance_expenses": "908 Customer assistance",
+    "employee_pensions_and_benefits": "926 Employee pensions & benefits",
+}
 
 
 def om_wide(om: pd.DataFrame) -> pd.DataFrame:
@@ -211,3 +220,35 @@ def cumulative_summary(by_year: pd.DataFrame, targets: dict, settings: dict,
         "final_year_target": float(w.loc[w["report_year"] == max(ty), "target_nfom"].sum()),
         "final_year_implied_mid": float(w.loc[w["report_year"] == max(ty), "implied_mid"].sum()),
     }
+
+
+def exclusion_sensitivity(wide, cust, targets, settings, exclusions: dict) -> pd.DataFrame:
+    """Cumulative implied savings over the target window under alternative exclusion sets.
+
+    Answers: how much does the headline depend on each excluded account?
+    """
+    ty = settings["analysis"]["target_years"]
+
+    def run(excl):
+        by = synergy_by_year(function_om(wide, excl), cust, targets, settings)
+        w = by[by["report_year"].isin(ty)]
+        return {"implied_low": w["implied_low"].sum(), "implied_mid": w["implied_mid"].sum(),
+                "implied_high": w["implied_high"].sum(),
+                "first_year_mid": w.loc[w["report_year"] == min(ty), "implied_mid"].sum()}
+
+    scenarios = [("All exclusions (headline)", exclusions), ("No exclusions (as reported)", {})]
+    for acct in exclusions:
+        scenarios.append((f"Put back {ACCOUNT_LABELS.get(acct, acct)}",
+                          {k: v for k, v in exclusions.items() if k != acct}))
+    pair = ["transmission_of_electricity_by_others", "miscellaneous_transmission_expenses"]
+    if all(a in exclusions for a in pair):
+        scenarios.append(("Put back 565 + 566 together (reclassification nets out)",
+                          {k: v for k, v in exclusions.items() if k not in pair}))
+    target = sum(float(v) for k, v in targets["gross_efficiencies"]["by_type"]["nfom"].items()
+                 if int(k) in ty)
+    rows = [{"scenario": name, **run(excl)} for name, excl in scenarios]
+    out = pd.DataFrame(rows)
+    out["target"] = target
+    out["mid_beats_target"] = out["implied_mid"] > target
+    out["low_beats_target"] = out["implied_low"] > target
+    return out

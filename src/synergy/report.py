@@ -17,15 +17,17 @@ FN_NAMES = {**{v: v.replace("_", " ").capitalize() for v in PLANT_FUNCTIONS.valu
 
 
 def _m(x: float) -> str:
-    return f"${x:,.0f}M" if pd.notna(x) else "n/a"
+    if pd.isna(x):
+        return "n/a"
+    return f"-${abs(x):,.0f}M" if x < 0 else f"${x:,.0f}M"
 
 
 def _verdict(implied_low, implied_high, target):
     if implied_low >= target:
-        return "**met or beat** the target under every method"
+        return "exceeds the target under every method"
     if implied_high < target:
-        return "**fell short** of the target under every method"
-    return "is **within the range** of the target, so the answer depends on the counterfactual method"
+        return "falls short of the target under every method"
+    return "is above the target under some methods and below it under others"
 
 
 SUBTOTAL = re.compile(r"(?:operations?_expenses?|maintenance_expenses?|_expenses?_electric|"
@@ -56,7 +58,8 @@ def swing_drivers(items, company, year, n=3):
     return [(k, v) for k, v in top.items() if abs(v) >= 1]
 
 
-def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items=None):
+def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items=None,
+                   sens=None, late_dq=None):
     c = meta["cumulative"]
     ty = settings["analysis"]["target_years"]
     fy = c["final_year"]
@@ -79,10 +82,13 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
     cr = meta.get("cumulative_reported")
     excl = meta.get("adjusted_exclusions") or {}
     lines += [
-        f"- **Cumulative {c['target_years']} (adjusted view):** FERC filings imply non-fuel O&M savings of "
-        f"{_m(c['implied_low_total'])}-{_m(c['implied_high_total'])} (median method {_m(c['implied_mid_total'])}) "
-        f"against a public NFOM target of {_m(c['target_nfom_total'])}. The estimate "
-        f"{_verdict(c['implied_low_total'], c['implied_high_total'], c['target_nfom_total'])}.",
+        f"- **Cumulative {c['target_years']} (adjusted view):** non-fuel O&M came in "
+        f"{_m(c['implied_low_total'])}-{_m(c['implied_high_total'])} below the estimated no-merger path "
+        f"(median method {_m(c['implied_mid_total'])}), against a public NFOM savings target of "
+        f"{_m(c['target_nfom_total'])}. The estimate "
+        f"{_verdict(c['implied_low_total'], c['implied_high_total'], c['target_nfom_total'])}. "
+        "These are cost reductions consistent with the merger savings plan; a top-down estimate can't "
+        "prove the merger caused all of them.",
         f"- **{fy} run-rate:** implied savings of {_m(c['final_year_implied_mid'])} vs. a target of "
         f"{_m(c['final_year_target'])} "
         f"({_m(c['final_year_implied_mid'] - c['final_year_target'])} variance).",
@@ -122,6 +128,21 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
         lines.append("- **By legacy company (cumulative, median method):** " +
                      "; ".join(f"{k} side {_m(v)}" for k, v in sp.items()) + ".")
 
+    if sens is not None and not sens.empty:
+        lines += ["", "## How much do the excluded accounts matter?", "",
+                  f"Cumulative {c['target_years']} implied savings under alternative exclusion sets "
+                  f"(target {_m(c['target_nfom_total'])}). See `exclusion_sensitivity.csv`.", "",
+                  "| Scenario | Low | Median | High | Median beats target? |",
+                  "|---|---:|---:|---:|:---:|"]
+        for r in sens.itertuples():
+            lines.append(f"| {r.scenario} | {_m(r.implied_low)} | {_m(r.implied_mid)} | {_m(r.implied_high)} | "
+                         f"{'yes' if r.mid_beats_target else 'no'} |")
+        lo, hi = sens["implied_mid"].min(), sens["implied_mid"].max()
+        lines += ["", f"The median ranges {_m(lo)}-{_m(hi)} across these scenarios. "
+                  + ("It beats the target in every one. " if sens["mid_beats_target"].all() else "")
+                  + "Putting accounts back mostly *raises* the estimate, so the headline exclusions are a "
+                  "conservative choice, not the source of the result."]
+
     lines += ["", "## Year by year", "",
               "| Year | Actual NFOM | Counterfactual (CPI) | Implied savings (range) | Target | Variance (median vs target) |",
               "|---|---:|---:|---:|---:|---:|"]
@@ -144,9 +165,11 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
                 lines.append(f"  - {FN_NAMES.get(r.function, r.function)}: {r.lowest} {r.lowest_rate:.2%} vs "
                              f"{r.highest} {r.highest_rate:.2%} ({r.spread_bps:,.0f} bps, "
                              f"{_m(r.plant_musd)} of plant)")
-        lines.append("- Each state commission sets the depreciation rates, so these gaps stay open until a "
-                     "depreciation study is filed in each jurisdiction. That makes them a long-running "
-                     "integration item, not a quick fix.")
+        lines.append("- These are composite ratios (depreciation expense / average plant), not approved "
+                     "depreciation rates. Gaps can reflect asset mix, asset age, fully depreciated plant or "
+                     "acquisition accounting as well as different approved lives. Treat them as items to "
+                     "investigate against each jurisdiction's depreciation study, not as proof of "
+                     "unfinished integration work.")
 
     counts = dq["severity"].value_counts()
     lines += ["", "## Data quality", "",
@@ -172,6 +195,15 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
             seen.add(key)
             lines.append(f"- **{short.get(r.company, r.company)}, {int(r.report_year)}:** " +
                          "; ".join(f"`{k}` {v:+,.0f}M" for k, v in drivers))
+
+    if meta.get("excluded_years"):
+        ys = ", ".join(str(y) for y in meta["excluded_years"])
+        n = 0 if late_dq is None else len(late_dq)
+        lines += ["", f"### Why {ys} is excluded", "",
+                  f"The same checks found {n} issues in {ys} (`data_quality_excluded_years.csv`):", ""]
+        if late_dq is not None and not late_dq.empty:
+            for r in late_dq.itertuples():
+                lines.append(f"- {short.get(r.company, r.company)}, {int(r.report_year)}: {r.detail}")
 
     lines += ["", "## Read with care", "",
               "- This is a top-down estimate. It can't separate merger savings from plant retirements, "

@@ -64,6 +64,10 @@
     "customer_assistance_expenses": "customer_service",
     "employee_pensions_and_benefits": "admin_general"
   },
+  "excluded_years": [
+    2025
+  ],
+  "excluded_years_issue_count": 10,
   "data_quality_counts": {
     "info": 18,
     "warning": 7

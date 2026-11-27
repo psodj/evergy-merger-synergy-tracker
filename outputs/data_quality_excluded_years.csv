@@ -1,0 +1,11 @@
+severity,check,company,report_year,detail,value
+warning,reconciliation,gmo,2025,"O&M: reported administrative_and_general_expenses $64.2M vs sum of parts $59.5M (7.2% gap; parts: administrative_and_general_operation_expense, maintenance_of_general_plant)",4625670.0
+warning,reconciliation,gmo,2025,"Plant: reported production_plant $1,575.8M vs sum of parts $1,550.0M (1.6% gap; parts: steam_production_plant, nuclear_production_plant, other_production_plant)",25797491.0
+warning,reconciliation,kcpl,2025,"O&M: reported administrative_and_general_expenses $77.7M vs sum of parts $67.3M (13.4% gap; parts: administrative_and_general_operation_expense, maintenance_of_general_plant)",10422428.0
+warning,reconciliation,kcpl,2025,"Plant: reported production_plant $7,106.1M vs sum of parts $6,807.5M (4.2% gap; parts: steam_production_plant, nuclear_production_plant, other_production_plant)",298667600.0
+warning,negative_value,kcpl,2025,O&M: customer_account_expenses is negative,-24823025.0
+warning,reconciliation,kge,2025,"O&M: reported administrative_and_general_expenses $85.8M vs sum of parts $79.1M (7.9% gap; parts: administrative_and_general_operation_expense, maintenance_of_general_plant)",6789546.0
+warning,reconciliation,westar,2025,"O&M: reported administrative_and_general_expenses $69.7M vs sum of parts $62.3M (10.7% gap; parts: administrative_and_general_operation_expense, maintenance_of_general_plant)",7427001.0
+warning,reconciliation,westar,2025,"O&M: reported power_production_expenses $449.0M vs sum of parts $429.2M (4.4% gap; parts: power_production_expenses_steam_power, power_production_expenses_nuclear_power, power_production_expenses_other_power, other_power_supply_expense)",19848210.0
+warning,reconciliation,westar,2025,"Plant: reported production_plant $4,470.3M vs sum of parts $3,458.2M (22.6% gap; parts: steam_production_plant, nuclear_production_plant, other_production_plant)",1012146370.0
+info,large_yoy_change,westar,2025,O&M: distribution_expenses moved -77% vs prior year,3282391.0

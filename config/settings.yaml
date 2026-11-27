@@ -38,8 +38,9 @@ utilities:
 
 analysis:
   first_year: 2012
-  # Last year analyzed. 2025 filings failed reconciliation for all four utilities
-  # in the first real run (likely incomplete/preliminary), so the window stops at 2024.
+  # Last year analyzed. 2025 data fail reconciliation for all four utilities (incomplete
+  # data or a form-structure change; unresolved), so the window stops at 2024. The failures
+  # are published in outputs/data_quality_excluded_years.csv.
   last_year: 2024
   # Accounts removed from the "adjusted" (controllable) NFOM view: costs that are
   # passed through or swing for reasons unrelated to merger efficiency.

@@ -71,13 +71,14 @@ Implied savings = counterfactual − actual. Variance = implied (median of the t
 
 2018 is left out of the baseline because the merger closed on June 4, 2018.
 
-## 5. Fixed-asset harmonization
+## 5. Fixed-asset comparison
 
 Implied composite depreciation rate per function = depreciation & amortization expense
 (sched. 336) ÷ average of beginning and ending plant in service (sched. 204). For each
 function, the spread between the highest and lowest legacy utility is flagged when it
-exceeds 50 bps (configurable). Each flag is an item an integration office would carry
-until depreciation studies align the rates in each jurisdiction.
+exceeds 50 bps (configurable). These are composite ratios, not approved depreciation rates:
+gaps can reflect asset mix, asset age, fully depreciated plant or acquisition accounting. A flag is a prompt
+to check against each jurisdiction's depreciation study, not proof of unfinished integration work.
 
 ## 6. Data-quality checks
 
@@ -94,6 +95,10 @@ until depreciation studies align the rates in each jurisdiction.
 Issues are logged, never silently "fixed".
 
 ## 7. Limitations
+
+**What the result does and doesn't show.** The estimate shows non-fuel O&M fell well below several
+no-merger paths, by amounts consistent with the merger savings plan. It doesn't prove the merger caused all of
+the reduction. A comparison against similar utilities that didn't merge would strengthen attribution (planned).
 
 - **Attribution:** a top-down method can't separate merger savings from plant
   retirements, storms, weather or accounting reclassifications. Great Plains Energy's

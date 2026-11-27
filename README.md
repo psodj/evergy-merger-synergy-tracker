@@ -10,35 +10,58 @@ with a RAID log.
 
 ![Did Evergy deliver the merger savings it promised? Promised vs. estimated savings by year](outputs/charts/target_vs_implied.png)
 
-- **Probably yes, with a caveat.** Over 2018–2022, FERC filings imply **$533M–$1,128M** of non-fuel O&M
-  savings (median **$928M**) against a public target of **$572M**. Two of the three counterfactual
-  methods clear the target; the most conservative one falls just short.
-- **Slow start, strong finish.** Costs *rose* about $50M in 2018. That fits the company's own statement that
-  severance from its voluntary exit program pushed 2018 net savings below target. Savings ran ahead of target
-  from 2020; the 2022 run-rate median is **$380M** vs. a **$146M** target.
+- **Costs fell by about the promised amount or more.** Over
+  2018–2022, non-fuel O&M came in **$533M–$1,128M** below the estimated no-merger path (median **$928M**),
+  against a public savings target of **$572M**. Two of the three counterfactual methods clear the target; the
+  most conservative falls just short. This is a top-down estimate: it shows cost reductions *consistent with*
+  the merger plan, not proof the merger caused all of them.
+- **Slow start, strong finish.** Costs *rose* about $50M in 2018. Evergy reported that severance from its
+  voluntary exit program pushed 2018 net savings below target, which is likely part of the explanation;
+  transition costs and other 2018 effects aren't separated here. Savings ran ahead of target from 2020; the
+  2022 median is **$380M** vs. a **$146M** target.
 - **Conservative read:** excluding power production (where plant retirements outside the merger plan
   muddy the picture), transmission, distribution, customer and A&G functions alone show **$491M**.
-- **Cross-check:** Evergy said it saved more than $1B in operating costs over the first five years. The
-  estimate here is in the same range.
+- **Cross-check:** Evergy said it saved more than $1B in operating costs over the first five years. That's a
+  broader measure than non-fuel O&M, so it supports the direction of this estimate rather than confirming it.
 
-### What the data-integrity checks caught
+### The adjustments, and how much they matter
 
-Using the raw filings without adjustment would have **overstated savings by about $430M**
-($1,355M reported vs. $928M adjusted):
+The headline removes seven accounts that are pass-through charges or swing for accounting reasons
+(see [methodology](docs/methodology.md)). Those are judgment calls, so here is what happens without them
+(cumulative 2018–2022, target $572M):
 
-- **Account flip:** ~$120–150M per utility of transmission charges moved from account 566 to 565 in 2020
-  and back in 2021, which created a false one-year "saving" of ~$240M. The new `likely_reclassification`
-  check flags these automatically.
-- **Pension accounting:** KCP&L's employee pensions & benefits (account 926) fell ~$90M in 2023 alone.
-  That's an accounting swing, not an efficiency gain.
-- **Incomplete year:** all four utilities' 2025 filings failed reconciliation, so the analysis stops at 2024.
+| Scenario | Low | Median | High |
+|---|---:|---:|---:|
+| All seven excluded (headline) | $533M | **$928M** | $1,128M |
+| None excluded (as reported) | $1,130M | $1,355M | $1,542M |
+| 565 + 566 kept in together | $887M | $1,063M | $1,241M |
+| 926 pensions & benefits kept in | $557M | $1,041M | $1,276M |
 
-### Fixed-asset harmonization
+Putting accounts back mostly *raises* the estimate, and the median beats the target in every scenario tested
+(full table: `outputs/exclusion_sensitivity.csv`). The exclusions are the conservative choice, not the source
+of the result.
 
-Implied depreciation rates still differed sharply across the legacy books in 2024. **Intangible plant**
-(mostly software): 1.66% at Evergy Missouri West vs. 12.75% at Evergy Kansas Central. **General plant**:
-535 bps apart. Rates are set state by state, so these gaps close only through jurisdiction-level
-depreciation studies: a multi-year integration item.
+What the data-integrity checks caught:
+
+- **Account switch:** ~$120–150M per utility of transmission charges moved from account 566 to 565 in 2020
+  and back in 2021. Adjusting only one of the two accounts would create a false one-year "saving" of
+  ~$240M. The `likely_reclassification` check flags these automatically.
+- **Pension accounting:** KCP&L's employee pensions & benefits (account 926) fell ~$90M in 2023 alone, most
+  likely an accounting change. Some 926 movement could reflect real merger headcount savings, which is why the
+  table shows the result with it kept in.
+- **2025 left out:** all four utilities' 2025 data fail reconciliation (A&G totals 7–13% above their parts at
+  every utility, a 23% production-plant gap at Evergy Kansas Central). Whether that's incomplete data or a
+  change in the 2025 form structure is unresolved; every failure is listed in
+  `outputs/data_quality_excluded_years.csv`.
+
+### Fixed-asset comparison
+
+Implied composite depreciation rates (depreciation expense ÷ average plant) still differed sharply across the
+legacy utilities in 2024. **Intangible plant** (mostly software): 1.66% at Evergy Missouri West vs. 12.75% at
+Evergy Kansas Central. **General plant**: 535 bps apart. These are not approved depreciation rates, and gaps can
+reflect asset mix, asset age, fully depreciated plant or acquisition accounting as well as different approved
+lives. They're items to check against each jurisdiction's depreciation study, not proof of unfinished
+integration work.
 
 Full memo: [`outputs/findings.md`](outputs/findings.md).
 

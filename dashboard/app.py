@@ -140,6 +140,18 @@ with tabs[1]:
                "baseline cost per customer x actual customers x CPI; **pre_trend** = linear trend of "
                "pre-merger NFOM. Implied savings = counterfactual - actual.")
 
+    sens_file = choice / "exclusion_sensitivity.csv"
+    if sens_file.exists():
+        with st.expander("How much do the excluded accounts matter?"):
+            sens = pd.read_csv(sens_file)
+            st.dataframe(sens[["scenario", "implied_low", "implied_mid", "implied_high", "mid_beats_target"]]
+                         .style.format({"implied_low": "${:,.0f}M", "implied_mid": "${:,.0f}M",
+                                        "implied_high": "${:,.0f}M"}), width="stretch", hide_index=True)
+            st.caption(f"Cumulative {min(ty)}-{max(ty)} implied savings (adjusted view) under alternative "
+                       "exclusion sets. Putting accounts back mostly raises the estimate.")
+    st.caption("A top-down estimate: these are cost reductions consistent with the merger plan, "
+               "not proof the merger caused all of them.")
+
     bp = d["by_parent"]
     cols = [c for c in bp.columns if c.startswith("implied_")]
     bp = bp.assign(implied_mid=bp[cols].median(axis=1))
@@ -187,13 +199,15 @@ with tabs[3]:
                     width="stretch")
     gaps = d["gaps"].copy()
     gaps["function"] = gaps["function"].map(FN_LABELS).fillna(gaps["function"])
-    st.subheader("Harmonization gaps")
+    st.subheader("Depreciation rate gaps")
     st.dataframe(gaps.style.format({"lowest_rate": "{:.2%}", "highest_rate": "{:.2%}",
                                     "spread_bps": "{:,.0f}", "plant_musd": "${:,.0f}M"}),
                  width="stretch", hide_index=True)
     st.caption("Implied rate = depreciation & amortization (FERC sched. 336) / average of beginning and "
                "ending plant in service (sched. 204). Flag = spread above "
-               f"{settings['analysis']['depreciation_rate_spread_flag'] * 1e4:.0f} bps.")
+               f"{settings['analysis']['depreciation_rate_spread_flag'] * 1e4:.0f} bps. These are composite "
+               "ratios, not approved rates: gaps can reflect asset mix, asset age or fully depreciated plant. "
+               "Check flags against each jurisdiction's depreciation study.")
 
     mix = d["mix"]
     latest = mix["report_year"].max()
@@ -214,6 +228,11 @@ with tabs[4]:
     sev = st.multiselect("Severity", ["error", "warning", "info"], default=["error", "warning", "info"])
     dq = dq[dq["severity"].isin(sev)].assign(company=lambda x: x["company"].map(short).fillna(x["company"]))
     st.dataframe(dq, width="stretch", hide_index=True)
+    late_file = choice / "data_quality_excluded_years.csv"
+    if late_file.exists() and late_file.stat().st_size > 5:
+        with st.expander("Why years after the analysis window are excluded"):
+            st.dataframe(pd.read_csv(late_file).assign(company=lambda x: x["company"].map(short)),
+                         width="stretch", hide_index=True)
     st.caption("Checks: duplicate keys, missing filing years, missing line items, totals that don't "
                "equal their parts, negative values, and year-over-year swings above "
                f"{settings['analysis']['yoy_flag_threshold']:.0%}.")

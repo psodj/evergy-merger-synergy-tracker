@@ -25,9 +25,11 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     settings, targets = load_settings(), load_targets()
     a = settings["analysis"]
     d = load_interim(paths)
+    last = a.get("last_year", 9999)
+    late = {k: v[v["report_year"] > last] for k, v in d.items()}
+    late_ctx = {k: v[v["report_year"] >= last] for k, v in d.items()}  # + last year, for swing checks
     for k in d:
-        d[k] = d[k][(d[k]["report_year"] >= a["first_year"])
-                    & (d[k]["report_year"] <= a.get("last_year", 9999))]
+        d[k] = d[k][(d[k]["report_year"] >= a["first_year"]) & (d[k]["report_year"] <= last)]
     years = sorted(d["om"]["report_year"].unique().tolist())
 
     # --- O&M synergy tracking -------------------------------------------
@@ -46,6 +48,7 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     by_parent = om.synergy_by_parent(fom, cust, settings["utilities"], settings)
     cumulative = om.cumulative_summary(by_year, targets, settings, by_fn)
     cumulative_rep = om.cumulative_summary(by_year_rep, targets, settings, by_fn_rep)
+    sens = om.exclusion_sensitivity(wide, cust, targets, settings, excl)
     items = om.line_items(wide)
     excluded = (items[items["expense_type"].isin(excl)]
                 .pivot_table(index="report_year", columns="expense_type", values="musd", aggfunc="sum")
@@ -67,6 +70,14 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     dq = quality.run_all(wide, fa.plant_wide(d["plant"]), d["om"], fa.plant_long(d["plant"]),
                          [y for y in years], settings, items, report.leaf_lines(items))
 
+    # Years after last_year: run the same checks and publish why they were left out
+    late_dq = pd.DataFrame()
+    if len(late["om"]):
+        late_years = sorted(late["om"]["report_year"].unique().tolist())
+        late_dq = quality.run_all(om.om_wide(late_ctx["om"]), fa.plant_wide(late_ctx["plant"]),
+                                  late_ctx["om"], fa.plant_long(late_ctx["plant"]), late_years, settings)
+        late_dq = late_dq[late_dq["report_year"] > last].reset_index(drop=True)
+
     # --- Write ------------------------------------------------------------
     o = paths.output_dir
     fom.to_csv(o / "nfom_by_function.csv", index=False)
@@ -84,6 +95,8 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     gaps.to_csv(o / "harmonization_gaps.csv", index=False)
     mix.to_csv(o / "plant_mix.csv", index=False)
     dq.to_csv(o / "data_quality_log.csv", index=False)
+    sens.to_csv(o / "exclusion_sensitivity.csv", index=False)
+    late_dq.to_csv(o / "data_quality_excluded_years.csv", index=False)
 
     ids_file = paths.interim / "utility_identification.csv"
     meta = {
@@ -94,12 +107,15 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
         "cumulative": cumulative,
         "cumulative_reported": cumulative_rep,
         "adjusted_exclusions": excl,
+        "excluded_years": sorted(int(y) for y in late["om"]["report_year"].unique()),
+        "excluded_years_issue_count": int(len(late_dq)),
         "data_quality_counts": dq["severity"].value_counts().to_dict(),
         "utilities": pd.read_csv(ids_file).to_dict("records") if ids_file.exists() else [],
     }
     (o / "summary.json").write_text(json.dumps(meta, indent=2, default=str))
 
     charts.render_all(o, by_year, by_fn, rates, settings, synthetic)
-    report.write_findings(o, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items)
+    report.write_findings(o, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items,
+                          sens, late_dq)
     print(f"Wrote outputs to {o}")
     return meta

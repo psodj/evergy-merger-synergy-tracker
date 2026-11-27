@@ -73,10 +73,12 @@ def check_reconciliation(wide: pd.DataFrame, rules: dict, tol: float, table: str
         gap = (rep - calc).abs() / rep.abs().where(rep.abs() > 0)
         for (company, year), g in gap.items():
             if pd.notna(g) and g > tol:
+                r_, c_ = rep.loc[(company, year)], calc.loc[(company, year)]
                 issues.append(_issue(
                     "warning", "reconciliation", company, year,
-                    f"{table}: reported {total} differs from sum of its parts by {g:.1%}",
-                    float(rep.loc[(company, year)] - calc.loc[(company, year)])))
+                    f"{table}: reported {total} ${r_ / 1e6:,.1f}M vs sum of parts ${c_ / 1e6:,.1f}M "
+                    f"({g:.1%} gap; parts: {', '.join(present)})",
+                    float(r_ - c_)))
     return issues
 
 
