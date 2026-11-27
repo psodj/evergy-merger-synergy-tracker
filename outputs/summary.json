@@ -1,0 +1,81 @@
+{
+  "synthetic": false,
+  "generated": "2026-11-27",
+  "pudl_release": "stable",
+  "years": [
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "cumulative": {
+    "target_years": "2018-2022",
+    "years_available": [
+      2018,
+      2019,
+      2020,
+      2021,
+      2022
+    ],
+    "complete": true,
+    "target_nfom_total": 571.5,
+    "implied_low_total": 1129.892691318979,
+    "implied_mid_total": 1354.996865624413,
+    "implied_high_total": 1542.0252203880243,
+    "final_year": 2022,
+    "final_year_target": 146.3,
+    "final_year_implied_mid": 453.3589018128698
+  },
+  "data_quality_counts": {
+    "info": 19,
+    "warning": 13
+  },
+  "utilities": [
+    {
+      "company": "gmo",
+      "label": "KCP&L Greater Missouri Ops / Evergy Missouri West",
+      "legacy_parent": "Great Plains Energy",
+      "utility_id_ferc1": 255,
+      "utility_name_ferc1": "KCP&L Greater Missouri Operations Company",
+      "first_year": 1994,
+      "last_year": 2025
+    },
+    {
+      "company": "kcpl",
+      "label": "KCP&L / Evergy Metro",
+      "legacy_parent": "Great Plains Energy",
+      "utility_id_ferc1": 254,
+      "utility_name_ferc1": "Kansas City Power & Light Company",
+      "first_year": 1994,
+      "last_year": 2025
+    },
+    {
+      "company": "kge",
+      "label": "Kansas Gas & Electric / Evergy Kansas South",
+      "legacy_parent": "Westar Energy",
+      "utility_id_ferc1": 356,
+      "utility_name_ferc1": "evergy kansas south, inc.",
+      "first_year": 1994,
+      "last_year": 2025
+    },
+    {
+      "company": "westar",
+      "label": "Westar Energy (KPL) / Evergy Kansas Central",
+      "legacy_parent": "Westar Energy",
+      "utility_id_ferc1": 225,
+      "utility_name_ferc1": "Westar Energy, Inc.",
+      "first_year": 1994,
+      "last_year": 2025
+    }
+  ]
+}

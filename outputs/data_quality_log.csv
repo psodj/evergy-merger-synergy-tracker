@@ -1,0 +1,33 @@
+severity,check,company,report_year,detail,value
+warning,reconciliation,gmo,2025,O&M: reported administrative_and_general_expenses differs from sum of its parts by 7.2%,4625670.0
+warning,reconciliation,gmo,2025,Plant: reported production_plant differs from sum of its parts by 1.6%,25797491.0
+warning,negative_value,kcpl,2021,O&M: customer_account_expenses is negative,-6326456.0
+warning,negative_value,kcpl,2022,O&M: customer_account_expenses is negative,-13960239.0
+warning,negative_value,kcpl,2023,O&M: customer_account_expenses is negative,-21003856.0
+warning,negative_value,kcpl,2024,O&M: customer_account_expenses is negative,-20632437.0
+warning,reconciliation,kcpl,2025,O&M: reported administrative_and_general_expenses differs from sum of its parts by 13.4%,10422428.0
+warning,reconciliation,kcpl,2025,Plant: reported production_plant differs from sum of its parts by 4.2%,298667600.0
+warning,negative_value,kcpl,2025,O&M: customer_account_expenses is negative,-24823025.0
+warning,reconciliation,kge,2025,O&M: reported administrative_and_general_expenses differs from sum of its parts by 7.9%,6789546.0
+warning,reconciliation,westar,2025,O&M: reported administrative_and_general_expenses differs from sum of its parts by 10.7%,7427001.0
+warning,reconciliation,westar,2025,O&M: reported power_production_expenses differs from sum of its parts by 4.4%,19848210.0
+warning,reconciliation,westar,2025,Plant: reported production_plant differs from sum of its parts by 22.6%,1012146370.0
+info,large_yoy_change,gmo,2013,O&M: customer_service_and_information_expenses moved +914% vs prior year,14905828.0
+info,large_yoy_change,gmo,2014,O&M: transmission_expenses moved +78% vs prior year,37937472.0
+info,large_yoy_change,gmo,2014,O&M: customer_service_and_information_expenses moved +42% vs prior year,21175516.0
+info,large_yoy_change,gmo,2015,O&M: customer_service_and_information_expenses moved +72% vs prior year,36439767.0
+info,large_yoy_change,gmo,2021,O&M: customer_account_expenses moved +65% vs prior year,20149878.0
+info,large_yoy_change,kcpl,2015,O&M: customer_service_and_information_expenses moved +87% vs prior year,32897881.0
+info,large_yoy_change,kcpl,2016,O&M: customer_service_and_information_expenses moved +49% vs prior year,49104280.0
+info,large_yoy_change,kcpl,2021,O&M: customer_account_expenses moved -131% vs prior year,-6326456.0
+info,large_yoy_change,kcpl,2022,O&M: customer_account_expenses moved +121% vs prior year,-13960239.0
+info,large_yoy_change,kcpl,2023,O&M: customer_account_expenses moved +50% vs prior year,-21003856.0
+info,large_yoy_change,kcpl,2023,O&M: customer_service_and_information_expenses moved -59% vs prior year,13530177.0
+info,large_yoy_change,kcpl,2023,O&M: administrative_and_general_expenses moved -74% vs prior year,37777300.0
+info,large_yoy_change,kcpl,2024,O&M: administrative_and_general_expenses moved +62% vs prior year,61197569.0
+info,large_yoy_change,kge,2021,O&M: customer_account_expenses moved +126% vs prior year,16757765.0
+info,large_yoy_change,kge,2021,O&M: customer_service_and_information_expenses moved +63% vs prior year,2457746.0
+info,large_yoy_change,westar,2021,O&M: power_production_expenses moved +41% vs prior year,523218665.0
+info,large_yoy_change,westar,2021,O&M: customer_account_expenses moved +104% vs prior year,21755512.0
+info,large_yoy_change,westar,2021,O&M: customer_service_and_information_expenses moved +42% vs prior year,2968233.0
+info,large_yoy_change,westar,2025,O&M: distribution_expenses moved -77% vs prior year,3282391.0
