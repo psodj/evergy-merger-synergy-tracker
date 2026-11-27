@@ -65,7 +65,7 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
 
     # --- Data quality -----------------------------------------------------
     dq = quality.run_all(wide, fa.plant_wide(d["plant"]), d["om"], fa.plant_long(d["plant"]),
-                         [y for y in years], settings)
+                         [y for y in years], settings, items, report.leaf_lines(items))
 
     # --- Write ------------------------------------------------------------
     o = paths.output_dir

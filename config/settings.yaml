@@ -46,6 +46,7 @@ analysis:
   # Key = PUDL expense_type, value = the function it is removed from.
   adjusted_exclusions:
     transmission_of_electricity_by_others: transmission   # acct 565: RTO/third-party transmission charges
+    miscellaneous_transmission_expenses: transmission     # acct 566: same charge pool; ~$240M moved 566->565 in 2020 and back in 2021
     customer_assistance_expenses: customer_service        # acct 908: energy-efficiency program spend (rider-recovered)
     employee_pensions_and_benefits: admin_general         # acct 926: pension/benefit accounting swings
   # Pre-merger baseline. 2018 is excluded because the merger closed mid-year.
@@ -54,6 +55,8 @@ analysis:
   # Data-quality thresholds
   reconciliation_tolerance: 0.005   # 0.5% gap between a reported total and its parts
   yoy_flag_threshold: 0.40          # flag a line that moves more than 40% in a year
+  reclass_min_musd: 20              # flag two accounts that move in opposite directions by at least this much...
+  reclass_offset_tolerance: 0.25    # ...and offset each other within 25% (a likely reclassification)
   depreciation_rate_spread_flag: 0.005  # flag functions where legacy rates differ by > 50 bps
 
 # Inflation escalator for the "no-merger" counterfactual.

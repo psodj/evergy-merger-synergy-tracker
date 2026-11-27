@@ -125,7 +125,33 @@ def check_coverage(wide: pd.DataFrame, years: list[int], table: str) -> list[dic
     return issues
 
 
-def run_all(om_wide, plant_wide, om_long, plant_long, years, settings) -> pd.DataFrame:
+def check_reclassifications(items: pd.DataFrame, leaf: list[str], min_musd: float, tol: float) -> list[dict]:
+    """Two leaf accounts moving in opposite directions by similar amounts in the
+    same utility-year usually means costs were reclassified, not cut."""
+    issues = []
+    it = items[items["expense_type"].isin(leaf)]
+    w = it.pivot_table(index=["company", "expense_type"], columns="report_year", values="musd", aggfunc="sum")
+    chg = w.diff(axis=1)
+    for company, g in chg.groupby(level="company"):
+        g = g.droplevel("company")
+        for year in g.columns[1:]:
+            c = g[year].dropna()
+            ups, downs = c[c >= min_musd], c[c <= -min_musd]
+            used = set()
+            for a_name, a in ups.sort_values(ascending=False).items():
+                for b_name, b in downs.sort_values().items():
+                    if b_name in used:
+                        continue
+                    if abs(a + b) <= tol * max(a, -b):
+                        used.add(b_name)
+                        issues.append(_issue(
+                            "warning", "likely_reclassification", company, year,
+                            f"O&M: {a_name} {a:+,.0f}M offset by {b_name} {b:+,.0f}M", float(a)))
+                        break
+    return issues
+
+
+def run_all(om_wide, plant_wide, om_long, plant_long, years, settings, items=None, leaf=None) -> pd.DataFrame:
     a = settings["analysis"]
     issues = []
     issues += check_duplicates(om_long, ["company", "report_year", "expense_type"], "O&M")
@@ -136,6 +162,9 @@ def run_all(om_wide, plant_wide, om_long, plant_long, years, settings) -> pd.Dat
     issues += check_reconciliation(plant_wide, PLANT_RECONCILIATIONS, a["reconciliation_tolerance"], "Plant")
     issues += check_negative(om_wide, REQUIRED_OM_LINES, "O&M")
     issues += check_yoy(om_wide, REQUIRED_OM_LINES, a["yoy_flag_threshold"], "O&M")
+    if items is not None and leaf is not None:
+        issues += check_reclassifications(items, leaf, a.get("reclass_min_musd", 20),
+                                          a.get("reclass_offset_tolerance", 0.25))
     log = pd.DataFrame(issues, columns=["severity", "check", "company", "report_year", "detail", "value"])
     order = {"error": 0, "warning": 1, "info": 2}
     return log.sort_values(["severity", "company", "report_year"],

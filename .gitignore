@@ -5,9 +5,9 @@ __pycache__/
 .venv/
 
 # downloaded national tables are large; re-create with `make fetch`
+# (data/interim/ holds the small Evergy-only extract and IS committed)
 data/raw/*.parquet
 data/raw/*.part
-data/interim/
 
 # synthetic test data and its outputs are never committed
 data_synthetic/

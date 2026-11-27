@@ -38,6 +38,21 @@ NFOM = production + transmission + regional market + distribution + customer
 accounts + customer service + sales + A&G, **minus** fuel (accounts 501, 518, 547),
 purchased power (555) and emission allowances (509).
 
+### Adjusted view
+
+The headline uses **adjusted NFOM**, which also removes accounts that are passed
+through or swing for reasons unrelated to merger efficiency
+(`config/settings.yaml` → `analysis.adjusted_exclusions`):
+
+| Account | Why it's removed |
+|---|---|
+| 565 Transmission of electricity by others | Regional transmission (SPP) charges, largely outside management control |
+| 566 Miscellaneous transmission expenses | Same charge pool as 565. In the real data, ~$120-150M per utility moved from 566 to 565 in 2020 and back in 2021 |
+| 908 Customer assistance | Energy-efficiency program spend, recovered through riders |
+| 926 Employee pensions & benefits | Pension accounting swings (e.g. KCP&L 926 fell ~$90M in 2023) |
+
+The reported (unadjusted) view is kept in `*_reported.csv` and in the dashboard for comparison.
+
 ## 4. Counterfactuals: what would costs have been without the merger?
 
 There's no observed "no-merger" Evergy, so the analysis uses three counterfactuals
@@ -69,6 +84,7 @@ until depreciation studies align the rates in each jurisdiction.
 | `reconciliation` | a reported total that doesn't equal its parts (A&G, production, production plant) |
 | `negative_value` | a negative function total |
 | `large_yoy_change` | a function moving more than 40% in a year: often a reclassification, not a real cost change |
+| `likely_reclassification` | two accounts moving in opposite directions by similar amounts (≥ $20M, offsetting within 25%) in the same utility-year |
 
 Issues are logged, never silently "fixed".
 

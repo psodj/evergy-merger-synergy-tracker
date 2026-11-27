@@ -11,7 +11,7 @@ import re
 import pandas as pd
 
 from .fixed_assets import PLANT_FUNCTIONS
-from .om import FUNCTION_LINES
+from .om import FUEL_AND_PURCHASED_POWER, FUNCTION_LINES
 
 FN_NAMES = {**{v: v.replace("_", " ").capitalize() for v in PLANT_FUNCTIONS.values()}}
 
@@ -28,17 +28,26 @@ def _verdict(implied_low, implied_high, target):
     return "is **within the range** of the target, so the answer depends on the counterfactual method"
 
 
-SUBTOTAL = re.compile(r"(operations?_expenses?|maintenance_expenses?|_expenses?_electric|"
+SUBTOTAL = re.compile(r"(?:operations?_expenses?|maintenance_expenses?|_expenses?_electric|"
                       r"^power_production_expenses.*|administrative_and_general_operation_expense|"
                       r"other_power_supply_expense|regional_market_expenses)$")
 
 
+def leaf_lines(items) -> list[str]:
+    """Non-fuel leaf accounts (no subtotals, no fuel or purchased power)."""
+    names = pd.Series(items["expense_type"].unique())
+    keep = (~names.isin(list(FUNCTION_LINES.values()) + FUEL_AND_PURCHASED_POWER)
+            & ~names.str.contains(SUBTOTAL)
+            & (names != "operations_and_maintenance_expenses_electric"))
+    return names[keep].tolist()
+
+
 def swing_drivers(items, company, year, n=3):
-    """Largest year-over-year moves among leaf line items for one utility."""
+    """Largest year-over-year moves among non-fuel leaf accounts for one utility."""
     if items is None:
         return []
     it = items[(items["company"] == company) & items["report_year"].isin([year - 1, year])]
-    it = it[~it["expense_type"].isin(FUNCTION_LINES.values()) & ~it["expense_type"].str.contains(SUBTOTAL)]
+    it = it[it["expense_type"].isin(leaf_lines(items))]
     w = it.pivot_table(index="expense_type", columns="report_year", values="musd", aggfunc="sum").fillna(0)
     if year - 1 not in w or year not in w:
         return []
