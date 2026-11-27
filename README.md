@@ -10,21 +10,21 @@ with a RAID log.
 
 ![Merger savings: public target vs. implied by FERC filings](outputs/charts/target_vs_implied.png)
 
-- **Probably yes, with a caveat.** Over 2018–2022, FERC filings imply **$529M–$1,111M** of non-fuel O&M
-  savings (median **$908M**) against a public target of **$572M**. Two of the three counterfactual
+- **Probably yes, with a caveat.** Over 2018–2022, FERC filings imply **$533M–$1,128M** of non-fuel O&M
+  savings (median **$928M**) against a public target of **$572M**. Two of the three counterfactual
   methods clear the target; the most conservative one falls just short.
 - **Slow start, strong finish.** Costs *rose* about $50M in 2018. That fits the company's own statement that
   severance from its voluntary exit program pushed 2018 net savings below target. Savings ran ahead of target
-  from 2020; the 2022 run-rate median is **$383M** vs. a **$146M** target.
+  from 2020; the 2022 run-rate median is **$380M** vs. a **$146M** target.
 - **Conservative read:** excluding power production (where plant retirements outside the merger plan
-  muddy the picture), transmission, distribution, customer and A&G functions alone show **$471M**.
+  muddy the picture), transmission, distribution, customer and A&G functions alone show **$491M**.
 - **Cross-check:** Evergy said it saved more than $1B in operating costs over the first five years. The
   estimate here is in the same range.
 
 ### What the data-integrity checks caught
 
-Using the raw filings without adjustment would have **overstated savings by about $450M**
-($1,355M reported vs. $908M adjusted):
+Using the raw filings without adjustment would have **overstated savings by about $430M**
+($1,355M reported vs. $928M adjusted):
 
 - **Account flip:** ~$120–150M per utility of transmission charges moved from account 566 to 565 in 2020
   and back in 2021, which created a false one-year "saving" of ~$240M. The new `likely_reclassification`
@@ -107,9 +107,10 @@ folders). It exists only to test the code.
 - **Data issues are logged, not fixed.** FERC Form 1 gets little quality control at the source. The log shows
   where the numbers can and can't be trusted.
 - **Every target is sourced.** `config/targets.yaml` carries the filing and URL for each figure.
-- **Known residual noise.** Regional market expenses (account 575) drop to zero from 2021, likely an XBRL
-  reclassification; that adds ~$10M a year of apparent savings. Inflation is measured with CPI-U, which ran
-  hotter than utility cost inflation may have in 2021–23.
+- **Account definitions follow the FERC Uniform System of Accounts**
+  ([18 CFR Part 101](https://www.ecfr.gov/current/title-18/chapter-I/subchapter-C/part-101)). Where a utility's
+  booking departs from the definition (Evergy's account 566), the methodology says so.
+- **Inflation** is measured with CPI-U, which may have run hotter than utility cost inflation in 2021–23.
 
 ## Repo map
 

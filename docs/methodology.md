@@ -44,12 +44,17 @@ The headline uses **adjusted NFOM**, which also removes accounts that are passed
 through or swing for reasons unrelated to merger efficiency
 (`config/settings.yaml` → `analysis.adjusted_exclusions`):
 
-| Account | Why it's removed |
+| Account (USofA, 18 CFR Part 101) | Why it's removed |
 |---|---|
-| 565 Transmission of electricity by others | Regional transmission (SPP) charges, largely outside management control |
-| 566 Miscellaneous transmission expenses | Same charge pool as 565. In the real data, ~$120-150M per utility moved from 566 to 565 in 2020 and back in 2021 |
-| 908 Customer assistance | Energy-efficiency program spend, recovered through riders |
-| 926 Employee pensions & benefits | Pension accounting swings (e.g. KCP&L 926 fell ~$90M in 2023) |
+| 565 Transmission of electricity by others | Amounts payable to others for transmitting the utility's electricity |
+| 566 Miscellaneous transmission expenses | The USofA defines it as map and record work, transmission office and other transmission expenses. But Evergy books $226-383M a year here (~70% of transmission O&M), and ~$120-150M per utility moved 566 → 565 in 2020 and back in 2021. Treated as the same pool of regional transmission charges as 565. |
+| 561.4 Scheduling, system control and dispatch services | RTO service billings for system control |
+| 561.8 Reliability planning and standards development services | Costs billed by the regional transmission service provider |
+| 575.1-575.8 Regional market expenses | Market administration, including costs billed by the RTO (575.7); reported as zero from 2021 |
+| 908 Customer assistance expenses | Customer instruction and efficiency programs, recovered through riders |
+| 926 Employee pensions and benefits | Pension and benefit accounting swings (e.g. KCP&L 926 fell ~$90M in 2023) |
+
+Source: [18 CFR Part 101, Uniform System of Accounts](https://www.ecfr.gov/current/title-18/chapter-I/subchapter-C/part-101).
 
 The reported (unadjusted) view is kept in `*_reported.csv` and in the dashboard for comparison.
 

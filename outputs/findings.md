@@ -4,27 +4,27 @@ _Generated 2026-11-27 from PUDL release `stable` (FERC Form 1, report years 2012
 
 ## Bottom line
 
-- **Cumulative 2018-2022 (adjusted view):** FERC filings imply non-fuel O&M savings of $529M-$1,111M (median method $908M) against a public NFOM target of $572M. The estimate is **within the range** of the target, so the answer depends on the counterfactual method.
-- **2022 run-rate:** implied savings of $383M vs. a target of $146M ($236M variance).
-- **Without production:** $471M of the cumulative implied savings (CPI method) comes from transmission, distribution, customer and A&G functions. Production savings overlap with plant retirements that were outside the merger plan, so this is the more conservative read.
-- **Cross-check:** Evergy itself said (2023) it saved more than $1,000M in operating costs in the first five years, well above the original target. This estimate's median of $908M is 0.9x that figure. Note the company's number covers all operating costs, not just non-fuel O&M.
-- **Adjusted vs. reported:** the adjusted view removes 4 accounts that are passed through or swing for accounting reasons (`transmission_of_electricity_by_others`, `miscellaneous_transmission_expenses`, `customer_assistance_expenses`, `employee_pensions_and_benefits`). On reported NFOM the cumulative median would be $1,355M.
+- **Cumulative 2018-2022 (adjusted view):** FERC filings imply non-fuel O&M savings of $533M-$1,128M (median method $928M) against a public NFOM target of $572M. The estimate is **within the range** of the target, so the answer depends on the counterfactual method.
+- **2022 run-rate:** implied savings of $380M vs. a target of $146M ($233M variance).
+- **Without production:** $491M of the cumulative implied savings (CPI method) comes from transmission, distribution, customer and A&G functions. Production savings overlap with plant retirements that were outside the merger plan, so this is the more conservative read.
+- **Cross-check:** Evergy itself said (2023) it saved more than $1,000M in operating costs in the first five years, well above the original target. This estimate's median of $928M is 0.9x that figure. Note the company's number covers all operating costs, not just non-fuel O&M.
+- **Adjusted vs. reported:** the adjusted view removes 7 accounts that are passed through or swing for accounting reasons (`transmission_of_electricity_by_others`, `miscellaneous_transmission_expenses`, `scheduling_system_control_and_dispatch_services`, `reliability_planning_and_standards_development_services`, `regional_market_expenses`, `customer_assistance_expenses`, `employee_pensions_and_benefits`). On reported NFOM the cumulative median would be $1,355M.
 - **Where it came from (2022):** Production (non-fuel) $188M; Administrative & general $85M; Distribution $73M. Weakest: Customer service & info ($-3M).
-- **By legacy company (cumulative, median method):** Great Plains Energy side $468M; Westar Energy side $440M.
+- **By legacy company (cumulative, median method):** Great Plains Energy side $441M; Westar Energy side $487M.
 
 ## Year by year
 
 | Year | Actual NFOM | Counterfactual (CPI) | Implied savings (range) | Target | Variance (median vs target) |
 |---|---:|---:|---:|---:|---:|
-| 2016 | $1,028M | $1,023M | $-9M to $16M | - | - |
-| 2017 | $1,040M | $1,045M | $5M to $9M | - | - |
-| 2018 | $1,120M | $1,070M | $-70M to $-33M | $47M | $-96M |
-| 2019 | $1,011M | $1,090M | $43M to $104M | $108M | $-29M |
-| 2020 | $902M | $1,103M | $155M to $238M | $133M | $68M |
-| 2021 | $859M | $1,155M | $201M to $350M | $137M | $158M |
-| 2022 | $865M | $1,247M | $199M to $452M | $146M | $236M |
-| 2023 | $787M | $1,299M | $281M to $595M | - | - |
-| 2024 | $819M | $1,337M | $252M to $614M | - | - |
+| 2016 | $1,011M | $1,005M | $-10M to $14M | - | - |
+| 2017 | $1,021M | $1,027M | $6M to $11M | - | - |
+| 2018 | $1,101M | $1,052M | $-71M to $-32M | $47M | $-96M |
+| 2019 | $981M | $1,071M | $51M to $114M | $108M | $-18M |
+| 2020 | $868M | $1,084M | $167M to $252M | $133M | $83M |
+| 2021 | $844M | $1,135M | $193M to $345M | $137M | $154M |
+| 2022 | $846M | $1,226M | $193M to $448M | $146M | $233M |
+| 2023 | $766M | $1,277M | $276M to $592M | - | - |
+| 2024 | $795M | $1,314M | $250M to $615M | - | - |
 
 ## Fixed-asset harmonization
 

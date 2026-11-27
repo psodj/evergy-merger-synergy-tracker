@@ -45,10 +45,15 @@ analysis:
   # passed through or swing for reasons unrelated to merger efficiency.
   # Key = PUDL expense_type, value = the function it is removed from.
   adjusted_exclusions:
-    transmission_of_electricity_by_others: transmission   # acct 565: RTO/third-party transmission charges
-    miscellaneous_transmission_expenses: transmission     # acct 566: same charge pool; ~$240M moved 566->565 in 2020 and back in 2021
-    customer_assistance_expenses: customer_service        # acct 908: energy-efficiency program spend (rider-recovered)
-    employee_pensions_and_benefits: admin_general         # acct 926: pension/benefit accounting swings
+    # Regional transmission organization (SPP) billings and transmission charges
+    transmission_of_electricity_by_others: transmission                    # 565
+    miscellaneous_transmission_expenses: transmission                      # 566: by the USofA it is map/record/office work, but Evergy books $226-383M/yr here and swapped it with 565 in 2020-21
+    scheduling_system_control_and_dispatch_services: transmission          # 561.4: RTO service billings for system control
+    reliability_planning_and_standards_development_services: transmission  # 561.8: billed by the regional transmission service provider
+    regional_market_expenses: regional_market                              # 575.1-575.8: regional market administration (drops to zero from 2021)
+    # Rider-recovered programs and accounting-driven swings
+    customer_assistance_expenses: customer_service                         # 908: energy-efficiency program spend
+    employee_pensions_and_benefits: admin_general                          # 926: pension/benefit accounting (KCP&L -$90M in 2023)
   # Pre-merger baseline. 2018 is excluded because the merger closed mid-year.
   baseline_years: [2016, 2017]
   target_years: [2018, 2019, 2020, 2021, 2022]
