@@ -8,7 +8,7 @@ with a RAID log.
 
 ## Results at a glance
 
-![Merger savings: public target vs. implied by FERC filings](outputs/charts/target_vs_implied.png)
+![Did Evergy deliver the merger savings it promised? Promised vs. estimated savings by year](outputs/charts/target_vs_implied.png)
 
 - **Probably yes, with a caveat.** Over 2018–2022, FERC filings imply **$533M–$1,128M** of non-fuel O&M
   savings (median **$928M**) against a public target of **$572M**. Two of the three counterfactual

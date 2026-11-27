@@ -7,6 +7,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+plt.rcParams["text.parse_math"] = False   # dollar signs are currency, not math
+
+
+def _usd(v):
+    return f"-${abs(v):,.0f}M" if v < 0 else f"${v:,.0f}M"
+
 BLUE, BLUE_LIGHT, RED = "#257de0", "#b6d5f8", "#ec4647"
 TARGET = "#9c9c9c"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
@@ -31,21 +37,39 @@ def _watermark(fig, synthetic):
 
 
 def target_vs_implied(by_year, settings, path, synthetic):
+    """Promised vs. estimated savings, side by side for each target year."""
     ty = settings["analysis"]["target_years"]
-    d = by_year[by_year["report_year"] >= min(ty) - 3]
-    t = d[d["report_year"].isin(ty)]
-    fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
-    ax.bar(t["report_year"], t["target_nfom"], width=0.55, color=TARGET, label="Public NFOM savings target")
-    ax.fill_between(d["report_year"], d["implied_low"], d["implied_high"], color=BLUE_LIGHT,
-                    alpha=0.7, linewidth=0, label="Implied savings, range of 3 methods")
-    ax.plot(d["report_year"], d["implied_mid"], color=BLUE, linewidth=2, marker="o", markersize=5,
-            label="Implied savings, median")
+    t = by_year[by_year["report_year"].isin(ty)].sort_values("report_year")
+    x = list(range(len(t)))
+    w = 0.36
+    fig, ax = plt.subplots(figsize=(8, 4.4), dpi=150)
+    ax.bar([i - w / 2 - 0.01 for i in x], t["target_nfom"], width=w, color=TARGET, label="Promised")
+    ax.bar([i + w / 2 + 0.01 for i in x], t["implied_mid"], width=w, color=BLUE,
+                 label="Estimated from FERC filings")
+    ax.errorbar([i + w / 2 + 0.01 for i in x], t["implied_mid"],
+                yerr=[t["implied_mid"] - t["implied_low"], t["implied_high"] - t["implied_mid"]],
+                fmt="none", ecolor=INK, elinewidth=1, capsize=4, label="Range (low to high estimate)")
+    top = max(t["implied_high"].max(), t["target_nfom"].max())
+    for i, (tg, md, hi) in enumerate(zip(t["target_nfom"], t["implied_mid"], t["implied_high"])):
+        ax.text(i - w / 2 - 0.01, max(tg, 0) + top * 0.015, _usd(tg), ha="center", va="bottom",
+                fontsize=8, color=INK2)
+        if md >= 0:
+            ax.text(i + w / 2 + 0.01, hi + top * 0.015, _usd(md), ha="center", va="bottom",
+                    fontsize=8, color=INK, fontweight="bold")
+        else:
+            lo = t["implied_low"].iloc[i]
+            ax.text(i + w / 2 + 0.01, lo - top * 0.02, _usd(md), ha="center", va="top",
+                    fontsize=8, color=INK, fontweight="bold")
     ax.axhline(0, color=INK2, linewidth=0.8)
-    ax.set_ylabel("$ millions per year", color=INK2, fontsize=9)
-    _style(ax, "Merger savings: public target vs. what FERC filings imply",
-           "Non-fuel O&M, all four legacy Evergy utilities. Implied = no-merger counterfactual minus actual.")
+    ax.set_xticks(x)
+    ax.set_xticklabels(t["report_year"])
+    ax.set_ylabel("$ millions saved per year", color=INK2, fontsize=9)
+    ax.set_ylim(min(0, t["implied_low"].min()) * 1.6, top * 1.15)
+    c_t, c_m = t["target_nfom"].sum(), t["implied_mid"].sum()
+    _style(ax, "Did Evergy deliver the merger savings it promised?",
+           f"Non-fuel O&M savings by year. {min(ty)}-{max(ty)} total: promised ${c_t:,.0f}M, "
+           f"estimated ${c_m:,.0f}M (range ${t['implied_low'].sum():,.0f}M-${t['implied_high'].sum():,.0f}M).")
     ax.legend(frameon=False, fontsize=8, loc="upper left", labelcolor=INK)
-    ax.set_xticks(d["report_year"])
     _watermark(fig, synthetic)
     fig.tight_layout()
     fig.savefig(path)

@@ -105,19 +105,25 @@ with tabs[0]:
 # ------------------------------------------------------- Synergy tracker
 with tabs[1]:
     by = d["by_year"]
-    view = by[by["report_year"] >= min(ty) - 3]
-    t = view[view["report_year"].isin(ty)]
+    t = by[by["report_year"].isin(ty)]
+    yrs = t["report_year"].astype(str)
     fig = go.Figure()
-    fig.add_bar(x=t["report_year"], y=t["target_nfom"], name="Public NFOM target", marker_color=GRAY,
-                hovertemplate="$%{y:,.0f}M")
-    fig.add_scatter(x=view["report_year"], y=view["implied_high"], mode="lines", line=dict(width=0),
-                    showlegend=False, hoverinfo="skip")
-    fig.add_scatter(x=view["report_year"], y=view["implied_low"], mode="lines", line=dict(width=0),
-                    fill="tonexty", fillcolor=BLUE_LIGHT, name="Implied range (3 methods)", hoverinfo="skip")
-    fig.add_scatter(x=view["report_year"], y=view["implied_mid"], mode="lines+markers",
-                    line=dict(color=BLUE, width=2), marker=dict(size=8), name="Implied savings (median)",
-                    hovertemplate="$%{y:,.0f}M")
-    st.plotly_chart(layout(fig, "Merger savings: target vs. implied by FERC filings"), width="stretch")
+    fig.add_bar(x=yrs, y=t["target_nfom"], name="Promised", marker_color=GRAY,
+                text=[f"${v:,.0f}M" for v in t["target_nfom"]], textposition="outside",
+                hovertemplate="Promised: $%{y:,.0f}M<extra></extra>")
+    fig.add_bar(x=yrs, y=t["implied_mid"], name="Estimated from FERC filings", marker_color=BLUE,
+                error_y=dict(type="data", symmetric=False, color="#191919", thickness=1, width=5,
+                             array=t["implied_high"] - t["implied_mid"],
+                             arrayminus=t["implied_mid"] - t["implied_low"]),
+                customdata=t[["implied_low", "implied_high"]],
+                hovertemplate="Estimated: $%{y:,.0f}M<br>Range: $%{customdata[0]:,.0f}M to "
+                              "$%{customdata[1]:,.0f}M<extra></extra>")
+    fig = layout(fig, "Did Evergy deliver the merger savings it promised?", "$ millions saved per year")
+    fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.05, hovermode="x unified")
+    st.plotly_chart(fig, width="stretch")
+    st.caption("Gray = savings promised to regulators. Blue = savings estimated from FERC filings "
+               "(middle of three methods); the thin line on each blue bar spans the low and high estimates. "
+               "Blue taller than gray = promise beaten.")
 
     fig2 = go.Figure()
     fig2.add_scatter(x=by["report_year"], y=by["cpi_flat"], name="No-merger path (CPI)",
