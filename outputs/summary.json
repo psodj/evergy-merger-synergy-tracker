@@ -18,7 +18,7 @@
     2024
   ],
   "cumulative": {
-    "implied_cpi_flat_ex_production_total": 699.3096563254066,
+    "implied_cpi_flat_ex_production_total": 471.4173594486267,
     "target_years": "2018-2022",
     "years_available": [
       2018,
@@ -29,12 +29,12 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 952.5830625899076,
-    "implied_mid_total": 1138.5206648188127,
-    "implied_high_total": 1387.3996161931059,
+    "implied_low_total": 529.3116931904574,
+    "implied_mid_total": 908.3765375319115,
+    "implied_high_total": 1111.299314446164,
     "final_year": 2022,
     "final_year_target": 146.3,
-    "final_year_implied_mid": 363.09397961244395
+    "final_year_implied_mid": 382.5395722311889
   },
   "cumulative_reported": {
     "implied_cpi_flat_ex_production_total": 762.8859302866451,
@@ -57,12 +57,13 @@
   },
   "adjusted_exclusions": {
     "transmission_of_electricity_by_others": "transmission",
+    "miscellaneous_transmission_expenses": "transmission",
     "customer_assistance_expenses": "customer_service",
     "employee_pensions_and_benefits": "admin_general"
   },
   "data_quality_counts": {
     "info": 18,
-    "warning": 4
+    "warning": 7
   },
   "utilities": [
     {

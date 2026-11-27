@@ -1,0 +1,5 @@
+company,label,legacy_parent,utility_id_ferc1,utility_name_ferc1,first_year,last_year
+gmo,KCP&L Greater Missouri Ops / Evergy Missouri West,Great Plains Energy,255,KCP&L Greater Missouri Operations Company,1994,2025
+kcpl,KCP&L / Evergy Metro,Great Plains Energy,254,Kansas City Power & Light Company,1994,2025
+kge,Kansas Gas & Electric / Evergy Kansas South,Westar Energy,356,"evergy kansas south, inc.",1994,2025
+westar,Westar Energy (KPL) / Evergy Kansas Central,Westar Energy,225,"Westar Energy, Inc.",1994,2025

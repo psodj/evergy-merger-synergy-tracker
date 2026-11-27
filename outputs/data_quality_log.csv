@@ -3,6 +3,9 @@ warning,negative_value,kcpl,2021,O&M: customer_account_expenses is negative,-632
 warning,negative_value,kcpl,2022,O&M: customer_account_expenses is negative,-13960239.0
 warning,negative_value,kcpl,2023,O&M: customer_account_expenses is negative,-21003856.0
 warning,negative_value,kcpl,2024,O&M: customer_account_expenses is negative,-20632437.0
+warning,likely_reclassification,kge,2021,O&M: miscellaneous_transmission_expenses +135M offset by transmission_of_electricity_by_others -118M,135.12253
+warning,likely_reclassification,westar,2020,O&M: transmission_of_electricity_by_others +128M offset by miscellaneous_transmission_expenses -119M,127.544223
+warning,likely_reclassification,westar,2021,O&M: miscellaneous_transmission_expenses +147M offset by transmission_of_electricity_by_others -127M,147.40018500000002
 info,large_yoy_change,gmo,2013,O&M: customer_service_and_information_expenses moved +914% vs prior year,14905828.0
 info,large_yoy_change,gmo,2014,O&M: transmission_expenses moved +78% vs prior year,37937472.0
 info,large_yoy_change,gmo,2014,O&M: customer_service_and_information_expenses moved +42% vs prior year,21175516.0
