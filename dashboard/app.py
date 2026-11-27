@@ -1,0 +1,230 @@
+"""Evergy merger synergy tracker: executive dashboard.
+
+    streamlit run dashboard/app.py
+
+Reads the CSVs that `python -m synergy run` writes to outputs/. If only the
+synthetic test outputs exist, it shows those under a warning banner.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+REAL, SYN = ROOT / "outputs", ROOT / "outputs_synthetic"
+
+BLUE, BLUE_LIGHT, RED, GRAY = "#257de0", "rgba(37,125,224,0.18)", "#ec4647", "#9c9c9c"
+COMPANY_COLORS = {"westar": "#257de0", "kge": "#f47230", "kcpl": "#00b894", "gmo": "#f2a600"}
+FN_LABELS = {
+    "intangible": "Intangible", "steam_production": "Steam production",
+    "nuclear_production": "Nuclear production", "hydraulic_production": "Hydro production",
+    "other_production": "Other production", "transmission": "Transmission",
+    "distribution": "Distribution", "general": "General", "total": "Total",
+}
+
+st.set_page_config(page_title="Evergy merger synergy tracker", layout="wide")
+
+
+def layout(fig, title, ytitle="$ millions"):
+    fig.update_layout(
+        title=dict(text=title, x=0, font=dict(size=15)), template="simple_white",
+        height=380, margin=dict(l=10, r=10, t=50, b=10), yaxis_title=ytitle,
+        legend=dict(orientation="h", y=-0.18), hovermode="x unified",
+    )
+    fig.update_yaxes(gridcolor="#eeeeee", showgrid=True)
+    return fig
+
+
+@st.cache_data
+def load(folder: str):
+    f = Path(folder)
+    read = lambda n: pd.read_csv(f / n)  # noqa: E731
+    return {
+        "meta": json.loads((f / "summary.json").read_text()),
+        "by_year": read("synergy_by_year.csv"),
+        "by_fn": read("synergy_by_function.csv"),
+        "by_parent": read("synergy_by_legacy_parent.csv"),
+        "rates": read("depreciation_rates.csv"),
+        "gaps": read("harmonization_gaps.csv"),
+        "mix": read("plant_mix.csv"),
+        "dq": read("data_quality_log.csv"),
+    }
+
+
+options = [p for p in (REAL, SYN) if (p / "summary.json").exists()]
+if not options:
+    st.error("No outputs found. Run `make all` (real data) or `make demo` (synthetic test data).")
+    st.stop()
+choice = st.sidebar.radio("Data", options, format_func=lambda p: "Real (PUDL FERC Form 1)"
+                          if p == REAL else "SYNTHETIC test data")
+d = load(str(choice))
+meta = d["meta"]
+settings = yaml.safe_load((ROOT / "config" / "settings.yaml").read_text())
+targets = yaml.safe_load((ROOT / "config" / "targets.yaml").read_text())
+short = {k: v["short"] for k, v in settings["utilities"].items()}
+ty = settings["analysis"]["target_years"]
+
+st.title("Evergy merger synergy tracker")
+st.caption("Did the 2018 Westar Energy + Great Plains Energy merger deliver its promised savings? "
+           "Public FERC Form 1 filings vs. public merger targets.")
+if meta["synthetic"]:
+    st.error("SYNTHETIC TEST DATA. These numbers are generated to test the code and say nothing "
+             "about Evergy. Run `make all` to load the real FERC data.", icon="⚠️")
+
+tabs = st.tabs(["Summary", "Synergy tracker", "By function", "Fixed assets", "Data quality", "RAID log", "Sources"])
+
+# ---------------------------------------------------------------- Summary
+with tabs[0]:
+    c = meta["cumulative"]
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric(f"Implied NFOM savings {c['target_years']}", f"${c['implied_mid_total']:,.0f}M",
+              f"{c['implied_mid_total'] - c['target_nfom_total']:+,.0f}M vs target")
+    k2.metric("Public NFOM target", f"${c['target_nfom_total']:,.0f}M")
+    k3.metric(f"{c['final_year']} run-rate (implied)", f"${c['final_year_implied_mid']:,.0f}M",
+              f"{c['final_year_implied_mid'] - c['final_year_target']:+,.0f}M vs target")
+    k4.metric("Data-quality flags", f"{sum(meta['data_quality_counts'].values())}",
+              f"{meta['data_quality_counts'].get('error', 0)} errors", delta_color="off")
+    st.caption(f"Implied range across three counterfactual methods: ${c['implied_low_total']:,.0f}M "
+               f"to ${c['implied_high_total']:,.0f}M. PUDL release `{meta['pudl_release']}`, "
+               f"generated {meta['generated']}.")
+    findings = (choice / "findings.md").read_text()
+    with st.expander("Full findings memo", expanded=False):
+        st.markdown(findings)
+
+# ------------------------------------------------------- Synergy tracker
+with tabs[1]:
+    by = d["by_year"]
+    view = by[by["report_year"] >= min(ty) - 3]
+    t = view[view["report_year"].isin(ty)]
+    fig = go.Figure()
+    fig.add_bar(x=t["report_year"], y=t["target_nfom"], name="Public NFOM target", marker_color=GRAY,
+                hovertemplate="$%{y:,.0f}M")
+    fig.add_scatter(x=view["report_year"], y=view["implied_high"], mode="lines", line=dict(width=0),
+                    showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=view["report_year"], y=view["implied_low"], mode="lines", line=dict(width=0),
+                    fill="tonexty", fillcolor=BLUE_LIGHT, name="Implied range (3 methods)", hoverinfo="skip")
+    fig.add_scatter(x=view["report_year"], y=view["implied_mid"], mode="lines+markers",
+                    line=dict(color=BLUE, width=2), marker=dict(size=8), name="Implied savings (median)",
+                    hovertemplate="$%{y:,.0f}M")
+    st.plotly_chart(layout(fig, "Merger savings: target vs. implied by FERC filings"), width="stretch")
+
+    fig2 = go.Figure()
+    fig2.add_scatter(x=by["report_year"], y=by["cpi_flat"], name="No-merger path (CPI)",
+                     line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="$%{y:,.0f}M")
+    fig2.add_scatter(x=by["report_year"], y=by["actual_nfom"], name="Actual non-fuel O&M",
+                     line=dict(color=BLUE, width=2), mode="lines+markers", hovertemplate="$%{y:,.0f}M")
+    st.plotly_chart(layout(fig2, "Non-fuel O&M, all four legacy utilities"), width="stretch")
+
+    show = by[["report_year", "actual_nfom", "cpi_flat", "cpi_per_customer", "pre_trend",
+               "implied_low", "implied_mid", "implied_high", "target_nfom", "variance_mid_vs_target",
+               "nfom_per_customer_usd"]]
+    st.dataframe(show.style.format(precision=1, na_rep="-"), width="stretch", hide_index=True)
+    st.caption("Counterfactuals: **cpi_flat** = 2016-17 baseline grown with CPI-U; **cpi_per_customer** = "
+               "baseline cost per customer x actual customers x CPI; **pre_trend** = linear trend of "
+               "pre-merger NFOM. Implied savings = counterfactual - actual.")
+
+    bp = d["by_parent"]
+    cols = [c for c in bp.columns if c.startswith("implied_")]
+    bp = bp.assign(implied_mid=bp[cols].median(axis=1))
+    fig3 = go.Figure()
+    for i, (p, g) in enumerate(bp.groupby("legacy_parent")):
+        fig3.add_scatter(x=g["report_year"], y=g["implied_mid"], name=f"{p} side", mode="lines+markers",
+                         line=dict(color=[BLUE, "#f47230"][i % 2], width=2), hovertemplate="$%{y:,.0f}M")
+    st.plotly_chart(layout(fig3, "Implied savings by legacy company (median method)"), width="stretch")
+
+# ------------------------------------------------------------ By function
+with tabs[2]:
+    bf = d["by_fn"]
+    years = sorted(bf["report_year"].unique())
+    default = max(ty) if max(ty) in years else years[-1]
+    yr = st.select_slider("Year", options=years, value=default)
+    g = bf[(bf["report_year"] == yr) & ((bf["actual"].abs() + bf["counterfactual"].abs()) > 0.05)]
+    g = g.sort_values("implied_savings")
+    fig = go.Figure(go.Bar(
+        x=g["implied_savings"], y=g["label"], orientation="h",
+        marker_color=[BLUE if v >= 0 else RED for v in g["implied_savings"]],
+        text=[f"{v:+,.0f}" for v in g["implied_savings"]], textposition="outside",
+        hovertemplate="%{y}: $%{x:,.0f}M<extra></extra>"))
+    fig = layout(fig, f"Implied savings by FERC function, {yr}", ytitle="")
+    fig.update_layout(xaxis_title="$ millions vs CPI-adjusted 2016-17 baseline (blue = saving, red = growth)",
+                      hovermode="closest")
+    st.plotly_chart(fig, width="stretch")
+    st.caption("Production (non-fuel) is the noisiest line: plant retirements announced in 2017 were "
+               "outside the merger plan, so read savings there as an upper bound.")
+
+# ---------------------------------------------------------- Fixed assets
+with tabs[3]:
+    rates = d["rates"][d["rates"]["function"] != "total"].copy()
+    fns = [f for f in FN_LABELS if f in set(rates["function"])]
+    fn = st.selectbox("Plant function", fns, format_func=FN_LABELS.get,
+                      index=fns.index("distribution") if "distribution" in fns else 0)
+    r = rates[rates["function"] == fn]
+    fig = go.Figure()
+    for comp in COMPANY_COLORS:
+        g = r[r["company"] == comp]
+        if not g.empty:
+            fig.add_scatter(x=g["report_year"], y=g["implied_rate"] * 100, name=short[comp],
+                            mode="lines+markers", line=dict(color=COMPANY_COLORS[comp], width=2),
+                            hovertemplate="%{y:.2f}%")
+    st.plotly_chart(layout(fig, f"Implied depreciation rate: {FN_LABELS[fn]}", "% of average plant"),
+                    width="stretch")
+    gaps = d["gaps"].copy()
+    gaps["function"] = gaps["function"].map(FN_LABELS).fillna(gaps["function"])
+    st.subheader("Harmonization gaps")
+    st.dataframe(gaps.style.format({"lowest_rate": "{:.2%}", "highest_rate": "{:.2%}",
+                                    "spread_bps": "{:,.0f}", "plant_musd": "${:,.0f}M"}),
+                 width="stretch", hide_index=True)
+    st.caption("Implied rate = depreciation & amortization (FERC sched. 336) / average of beginning and "
+               "ending plant in service (sched. 204). Flag = spread above "
+               f"{settings['analysis']['depreciation_rate_spread_flag'] * 1e4:.0f} bps.")
+
+    mix = d["mix"]
+    latest = mix["report_year"].max()
+    m = mix[mix["report_year"] == latest]
+    fig = go.Figure()
+    for comp in COMPANY_COLORS:
+        g = m[m["company"] == comp]
+        if not g.empty:
+            fig.add_bar(x=g["function"].map(FN_LABELS), y=g["share"] * 100, name=short[comp],
+                        marker_color=COMPANY_COLORS[comp], hovertemplate="%{y:.1f}%")
+    fig = layout(fig, f"Plant mix by function, {latest}", "% of electric plant in service")
+    fig.update_layout(barmode="group", bargap=0.25, bargroupgap=0.08, hovermode="closest")
+    st.plotly_chart(fig, width="stretch")
+
+# ---------------------------------------------------------- Data quality
+with tabs[4]:
+    dq = d["dq"]
+    sev = st.multiselect("Severity", ["error", "warning", "info"], default=["error", "warning", "info"])
+    dq = dq[dq["severity"].isin(sev)].assign(company=lambda x: x["company"].map(short).fillna(x["company"]))
+    st.dataframe(dq, width="stretch", hide_index=True)
+    st.caption("Checks: duplicate keys, missing filing years, missing line items, totals that don't "
+               "equal their parts, negative values, and year-over-year swings above "
+               f"{settings['analysis']['yoy_flag_threshold']:.0%}.")
+
+# -------------------------------------------------------------- RAID log
+with tabs[5]:
+    raid = pd.read_csv(ROOT / "raid" / "raid_log.csv")
+    types = st.multiselect("Type", sorted(raid["type"].unique()), default=sorted(raid["type"].unique()))
+    st.dataframe(raid[raid["type"].isin(types)], width="stretch", hide_index=True,
+                 column_config={"source_url": st.column_config.LinkColumn("source")})
+    st.caption("Rebuilt from Evergy's public integration updates to the Missouri PSC and other filings. "
+               "'Fact' rows restate the filing; owner roles are illustrative, not named people.")
+
+# --------------------------------------------------------------- Sources
+with tabs[6]:
+    st.markdown(f"- Data: [PUDL](https://catalyst.coop/pudl/) FERC Form 1 tables, release `{meta['pudl_release']}`")
+    g = targets["gross_efficiencies"]
+    st.markdown(f"- Targets: [{g['source'].strip()}]({g['source_url']})")
+    for cl in targets["company_claims"]:
+        st.markdown(f"- Company claim ({cl['as_of']}): {cl['claim']} [source]({cl['source_url']})")
+    for cf in targets["confounders"]:
+        st.markdown(f"- Confounder: {cf['item']} [source]({cf['source_url']})")
+    if meta.get("utilities"):
+        st.subheader("FERC respondents matched")
+        st.dataframe(pd.DataFrame(meta["utilities"]), width="stretch", hide_index=True)

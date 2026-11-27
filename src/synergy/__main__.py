@@ -1,0 +1,40 @@
+"""Command line entry point.
+
+  python -m synergy fetch    download PUDL FERC Form 1 tables, extract Evergy utilities
+  python -m synergy run      run the analysis, write outputs/
+  python -m synergy all      fetch + run
+  python -m synergy demo     build a SYNTHETIC fixture and run on it (code test only)
+"""
+
+from __future__ import annotations
+
+import argparse
+
+from . import fetch, pipeline, synthetic
+from .config import real_paths, synthetic_paths
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="synergy", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["fetch", "run", "all", "demo"])
+    ap.add_argument("--force", action="store_true", help="re-download even if cached")
+    args = ap.parse_args(argv)
+
+    if args.command == "demo":
+        p = synthetic_paths()
+        synthetic.write_fixture(p)
+        fetch.extract_evergy(p)
+        pipeline.run(p, synthetic=True)
+        return
+
+    p = real_paths()
+    if args.command in ("fetch", "all"):
+        fetch.fetch_all(p, force=args.force)
+        print(fetch.extract_evergy(p).to_string(index=False))
+    if args.command in ("run", "all"):
+        pipeline.run(p, synthetic=False)
+
+
+if __name__ == "__main__":
+    main()

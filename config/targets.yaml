@@ -1,0 +1,75 @@
+# Public merger-savings commitments for the Westar Energy + Great Plains Energy
+# merger (closed June 4, 2018) that formed Evergy. Every figure below comes from
+# a public regulatory filing or company release; the source is listed with it.
+# Units: millions of US dollars, nominal.
+
+merger:
+  name: Westar Energy + Great Plains Energy -> Evergy
+  close_date: 2018-06-04
+  close_source: >
+    Evergy, "Integration Success Update to MPSC", 12/19/2018 (Missouri PSC EFIS
+    doc 168128): "Merger Closed June 4, 2018".
+  close_source_url: https://efis.psc.mo.gov/Document/Display/168128
+
+# Gross efficiencies by year, as presented to Missouri regulators.
+gross_efficiencies:
+  source: >
+    Evergy, "Integration Success Update to MPSC", 06/05/2019, Merger Efficiencies
+    Summary slide (Missouri PSC EFIS doc 167283).
+  source_url: https://efis.psc.mo.gov/Document/Display/167283
+  by_type:
+    nfom:            # non-fuel operations & maintenance
+      2018: 46.8
+      2019: 108.0
+      2020: 133.1
+      2021: 137.3
+      2022: 146.3
+    fuel:
+      2018: 0.7
+      2019: 1.0
+      2020: 1.1
+      2021: 1.3
+      2022: 2.3
+    inventory_carrying_costs:
+      2018: 2.2
+      2019: 7.9
+      2020: 12.3
+      2021: 13.3
+      2022: 13.4
+  total:
+    2018: 49.7
+    2019: 116.9
+    2020: 146.5
+    2021: 151.9
+    2022: 162.0
+  five_year_total: 627.0
+  net_of_costs_to_achieve_five_year_total: 555.2
+
+net_savings_trajectory:
+  description: Net merger savings ~ $28M in 2018, growing to ~ $160M per year by 2022.
+  source: Missouri PSC EFIS doc 184146 (merger testimony).
+  source_url: https://efis.psc.mo.gov/Document/Display/184146
+
+# Later company claims, used as a cross-check on the FERC-based estimate.
+company_claims:
+  - claim: Kansas annual operating costs reduced by ~ $128.5M, surpassing projected merger savings.
+    as_of: 2023
+    source: Direct testimony of Darrin R. Ives, KCC Docket 23-EKCE-775-RTS (filed 2023-04-25).
+    source_url: https://sunflowerstatejournal.com/wp-content/uploads/2023/07/S202304251455548747.pdf
+  - claim: More than $1 billion in operating cost savings in the first five years since the merger.
+    as_of: 2023
+    source: Evergy newsroom, 2023-11-21.
+    source_url: https://newsroom.evergy.com/2023-11-21-Kansas-Corporation-Commission-approves-Evergys-Kansas-rate-case-settlement
+  - claim: 2018 gross savings ahead of target; net savings short of target because of higher-than-expected severance (voluntary exit program).
+    as_of: 2019
+    source: Evergy Q4 2018 earnings call.
+    source_url: https://investors.evergy.com/static-files/dceeb33d-3053-4063-9af8-6e268159d97e
+
+# Known confounders the analysis must call out rather than credit to the merger.
+confounders:
+  - item: Great Plains Energy plant retirements announced June 2017 were excluded from the merger savings plan.
+    source: Great Plains Energy Form 8-K, January 2018 investor update.
+    source_url: https://www.sec.gov/Archives/edgar/data/0001143068/000114306818000003/wrgxpjanuary2018updatefi.htm
+  - item: January 2019 winter storm listed as a headwind to savings ramp-up.
+    source: Evergy Integration Success Update to MPSC, 06/05/2019.
+    source_url: https://efis.psc.mo.gov/Document/Display/167283

@@ -1,0 +1,193 @@
+"""Synergy tracking: did non-fuel O&M fall by what the merger promised?
+
+Approach (top-down, from public data):
+  1. Build non-fuel O&M (NFOM) by FERC function for each legacy utility.
+  2. Set a pre-merger baseline (default: average of 2016-2017).
+  3. Project a no-merger counterfactual three ways:
+       cpi_flat         baseline grows with inflation only
+       cpi_per_customer baseline cost per customer x actual customers x inflation
+       pre_trend        linear trend of pre-merger NFOM, extended
+  4. Implied savings = counterfactual - actual. Compare to the public
+     NFOM savings targets by year; variance = implied - target.
+
+Three methods give a range, not false precision. A top-down estimate can't
+isolate the merger from plant retirements, weather or storms; see the
+README's limitations section and the confounders in config/targets.yaml.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from .config import cpi_index
+
+# FERC Form 1 schedule 320 line items (PUDL expense_type values)
+FUNCTION_LINES = {
+    "production_nonfuel": "power_production_expenses",
+    "transmission": "transmission_expenses",
+    "regional_market": "regional_market_expenses",
+    "distribution": "distribution_expenses",
+    "customer_accounts": "customer_account_expenses",
+    "customer_service": "customer_service_and_information_expenses",
+    "sales": "sales_expenses",
+    "admin_general": "administrative_and_general_expenses",
+}
+# Removed from production to get *non-fuel* O&M (accounts 501, 518, 547, 555, 509)
+FUEL_AND_PURCHASED_POWER = [
+    "fuel_steam_power_generation",
+    "nuclear_fuel_expense",
+    "fuel",
+    "purchased_power",
+    "allowances",
+]
+FUNCTION_LABELS = {
+    "production_nonfuel": "Production (non-fuel)",
+    "transmission": "Transmission",
+    "regional_market": "Regional market",
+    "distribution": "Distribution",
+    "customer_accounts": "Customer accounts",
+    "customer_service": "Customer service & info",
+    "sales": "Sales",
+    "admin_general": "Administrative & general",
+}
+ULTIMATE_CUSTOMER_LINES = [
+    "residential_sales", "small_or_commercial", "large_or_industrial",
+    "public_street_and_highway_lighting", "other_sales_to_public_authorities",
+    "sales_to_railroads_and_railways", "interdepartmental_sales",
+]
+METHODS = ["cpi_flat", "cpi_per_customer", "pre_trend"]
+
+
+def om_wide(om: pd.DataFrame) -> pd.DataFrame:
+    """Long schedule-320 rows -> one row per (company, year), one column per line."""
+    df = om
+    if "utility_type" in df and df["utility_type"].notna().any():
+        df = df[df["utility_type"].isna() | (df["utility_type"] == "electric")]
+    return df.pivot_table(index=["company", "report_year"], columns="expense_type",
+                          values="dollar_value", aggfunc="sum")
+
+
+def function_om(wide: pd.DataFrame) -> pd.DataFrame:
+    """NFOM by function, $ millions, long format incl. an 'evergy_total' company."""
+    out = pd.DataFrame(index=wide.index)
+    for fn, line in FUNCTION_LINES.items():
+        out[fn] = wide[line] if line in wide else 0.0
+    fuel = [c for c in FUEL_AND_PURCHASED_POWER if c in wide]
+    out["production_nonfuel"] = out["production_nonfuel"] - wide[fuel].fillna(0).sum(axis=1)
+    out = out.fillna(0) / 1e6
+    long = out.reset_index().melt(["company", "report_year"], var_name="function", value_name="musd")
+    total = long.groupby(["report_year", "function"], as_index=False)["musd"].sum()
+    total["company"] = "evergy_total"
+    return pd.concat([long, total], ignore_index=True)
+
+
+def customers(revenue: pd.DataFrame) -> pd.DataFrame:
+    """Average retail customers per month by company and year."""
+    r = revenue.dropna(subset=["avg_customers_per_month"])
+    direct = r[r["revenue_type"] == "sales_to_ultimate_consumers"]
+    parts = (r[r["revenue_type"].isin(ULTIMATE_CUSTOMER_LINES)]
+             .groupby(["company", "report_year"])["avg_customers_per_month"].sum())
+    direct = direct.groupby(["company", "report_year"])["avg_customers_per_month"].sum()
+    cust = direct.where(direct > 0).combine_first(parts).rename("customers").reset_index()
+    total = cust.groupby("report_year", as_index=False)["customers"].sum()
+    total["company"] = "evergy_total"
+    return pd.concat([cust, total], ignore_index=True)
+
+
+def counterfactuals(nfom: pd.Series, cust: pd.Series, settings: dict) -> pd.DataFrame:
+    """nfom, cust: Series indexed by report_year for one entity."""
+    a = settings["analysis"]
+    base_years = a["baseline_years"]
+    ref = max(base_years)
+    years = sorted(nfom.index)
+    cpi = cpi_index(settings, years)
+    infl = pd.Series({y: cpi[y] / cpi[ref] for y in years})
+
+    real = pd.Series({y: nfom[y] * cpi[ref] / cpi[y] for y in base_years if y in nfom})
+    base_real = real.mean()
+
+    cf = pd.DataFrame(index=pd.Index(years, name="report_year"))
+    cf["cpi_flat"] = base_real * infl
+
+    if cust is not None and all(y in cust and cust[y] > 0 for y in base_years):
+        per_cust = np.mean([nfom[y] * cpi[ref] / cpi[y] / cust[y] for y in base_years])
+        cf["cpi_per_customer"] = [per_cust * cust.get(y, np.nan) * infl[y] for y in years]
+    else:
+        cf["cpi_per_customer"] = np.nan
+
+    pre = nfom[[y for y in years if y <= ref]].dropna()
+    if len(pre) >= 3:
+        slope, intercept = np.polyfit(pre.index.astype(float), pre.values, 1)
+        cf["pre_trend"] = [intercept + slope * y for y in years]
+    else:
+        cf["pre_trend"] = np.nan
+    return cf
+
+
+def synergy_by_year(fom: pd.DataFrame, cust: pd.DataFrame, targets: dict, settings: dict) -> pd.DataFrame:
+    tot = fom[fom["company"] == "evergy_total"].groupby("report_year")["musd"].sum()
+    c = cust[cust["company"] == "evergy_total"].set_index("report_year")["customers"]
+    cf = counterfactuals(tot, c, settings)
+    out = cf.copy()
+    out.insert(0, "actual_nfom", tot)
+    out.insert(1, "customers", c.reindex(out.index))
+    for m in METHODS:
+        out[f"implied_{m}"] = out[m] - out["actual_nfom"]
+    t = {int(k): float(v) for k, v in targets["gross_efficiencies"]["by_type"]["nfom"].items()}
+    out["target_nfom"] = pd.Series(t)
+    implied = out[[f"implied_{m}" for m in METHODS]]
+    out["implied_low"] = implied.min(axis=1)
+    out["implied_mid"] = implied.median(axis=1)
+    out["implied_high"] = implied.max(axis=1)
+    out["variance_mid_vs_target"] = out["implied_mid"] - out["target_nfom"]
+    out["nfom_per_customer_usd"] = out["actual_nfom"] * 1e6 / out["customers"]
+    return out.reset_index()
+
+
+def synergy_by_function(fom: pd.DataFrame, settings: dict) -> pd.DataFrame:
+    """Implied savings by FERC function (CPI-flat counterfactual)."""
+    rows = []
+    tot = fom[fom["company"] == "evergy_total"]
+    for fn, g in tot.groupby("function"):
+        s = g.set_index("report_year")["musd"].sort_index()
+        cf = counterfactuals(s, None, settings)["cpi_flat"]
+        for y in s.index:
+            rows.append({"report_year": y, "function": fn, "label": FUNCTION_LABELS[fn],
+                         "actual": s[y], "counterfactual": cf[y], "implied_savings": cf[y] - s[y]})
+    return pd.DataFrame(rows)
+
+
+def synergy_by_parent(fom: pd.DataFrame, cust: pd.DataFrame, companies: dict, settings: dict) -> pd.DataFrame:
+    """Implied savings split between the Westar side and the Great Plains side."""
+    parent = {k: v["legacy_parent"] for k, v in companies.items()}
+    f = fom[fom["company"] != "evergy_total"].assign(parent=lambda d: d["company"].map(parent))
+    c = cust[cust["company"] != "evergy_total"].assign(parent=lambda d: d["company"].map(parent))
+    rows = []
+    for p, g in f.groupby("parent"):
+        s = g.groupby("report_year")["musd"].sum()
+        cc = c[c["parent"] == p].groupby("report_year")["customers"].sum()
+        cf = counterfactuals(s, cc, settings)
+        for y in s.index:
+            rows.append({"report_year": y, "legacy_parent": p, "actual_nfom": s[y],
+                         "customers": cc.get(y, np.nan),
+                         **{f"implied_{m}": cf.loc[y, m] - s[y] for m in METHODS}})
+    return pd.DataFrame(rows)
+
+
+def cumulative_summary(by_year: pd.DataFrame, targets: dict, settings: dict) -> dict:
+    ty = settings["analysis"]["target_years"]
+    w = by_year[by_year["report_year"].isin(ty)]
+    complete = set(ty).issubset(set(w["report_year"]))
+    return {
+        "target_years": f"{min(ty)}-{max(ty)}",
+        "years_available": sorted(int(y) for y in w["report_year"]),
+        "complete": complete,
+        "target_nfom_total": float(w["target_nfom"].sum()),
+        "implied_low_total": float(w["implied_low"].sum()),
+        "implied_mid_total": float(w["implied_mid"].sum()),
+        "implied_high_total": float(w["implied_high"].sum()),
+        "final_year": int(max(ty)),
+        "final_year_target": float(w.loc[w["report_year"] == max(ty), "target_nfom"].sum()),
+        "final_year_implied_mid": float(w.loc[w["report_year"] == max(ty), "implied_mid"].sum()),
+    }

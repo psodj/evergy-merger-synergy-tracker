@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# downloaded national tables are large; re-create with `make fetch`
+data/raw/*.parquet
+data/raw/*.part
+data/interim/
+
+# synthetic test data and its outputs are never committed
+data_synthetic/
+outputs_synthetic/

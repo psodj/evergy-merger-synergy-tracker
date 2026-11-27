@@ -1,0 +1,85 @@
+"""Run the full analysis on data/interim/ and write everything to outputs/."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+
+import pandas as pd
+
+from . import charts, fixed_assets as fa, om, quality, report
+from .config import Paths, load_settings, load_targets
+
+
+def load_interim(paths: Paths) -> dict[str, pd.DataFrame]:
+    out = {}
+    for key in ("om", "revenue", "plant", "depreciation"):
+        f = paths.interim / f"{key}.parquet"
+        if not f.exists():
+            raise FileNotFoundError(f"{f} not found. Run `python -m synergy fetch` first.")
+        out[key] = pd.read_parquet(f)
+    return out
+
+
+def run(paths: Paths, synthetic: bool = False) -> dict:
+    settings, targets = load_settings(), load_targets()
+    a = settings["analysis"]
+    d = load_interim(paths)
+    for k in d:
+        d[k] = d[k][d[k]["report_year"] >= a["first_year"]]
+    years = sorted(d["om"]["report_year"].unique().tolist())
+
+    # --- O&M synergy tracking -------------------------------------------
+    wide = om.om_wide(d["om"])
+    fom = om.function_om(wide)
+    cust = om.customers(d["revenue"])
+    by_year = om.synergy_by_year(fom, cust, targets, settings)
+    by_fn = om.synergy_by_function(fom, settings)
+    by_parent = om.synergy_by_parent(fom, cust, settings["utilities"], settings)
+    cumulative = om.cumulative_summary(by_year, targets, settings)
+
+    # --- Fixed-asset harmonization --------------------------------------
+    plant_fn = fa.plant_by_function(d["plant"])
+    depr_fn = fa.depreciation_by_function(d["depreciation"])
+    rates = fa.depreciation_rates(plant_fn, depr_fn)
+    compare_years = [y for y in [max(a["baseline_years"]), max(years)] if y in years]
+    gaps = fa.harmonization_gaps(rates, sorted(set(compare_years)), a["depreciation_rate_spread_flag"])
+    mix = fa.plant_mix(plant_fn)
+    short = {k: v["short"] for k, v in settings["utilities"].items()}
+    for col in ("lowest", "highest"):
+        if col in gaps:
+            gaps[col] = gaps[col].map(short).fillna(gaps[col])
+
+    # --- Data quality -----------------------------------------------------
+    dq = quality.run_all(wide, fa.plant_wide(d["plant"]), d["om"], fa.plant_long(d["plant"]),
+                         [y for y in years], settings)
+
+    # --- Write ------------------------------------------------------------
+    o = paths.output_dir
+    fom.to_csv(o / "nfom_by_function.csv", index=False)
+    cust.to_csv(o / "customers.csv", index=False)
+    by_year.to_csv(o / "synergy_by_year.csv", index=False)
+    by_fn.to_csv(o / "synergy_by_function.csv", index=False)
+    by_parent.to_csv(o / "synergy_by_legacy_parent.csv", index=False)
+    plant_fn.to_csv(o / "plant_by_function.csv", index=False)
+    rates.to_csv(o / "depreciation_rates.csv", index=False)
+    gaps.to_csv(o / "harmonization_gaps.csv", index=False)
+    mix.to_csv(o / "plant_mix.csv", index=False)
+    dq.to_csv(o / "data_quality_log.csv", index=False)
+
+    ids_file = paths.interim / "utility_identification.csv"
+    meta = {
+        "synthetic": synthetic,
+        "generated": date.today().isoformat(),
+        "pudl_release": settings["pudl"]["release"],
+        "years": [int(y) for y in years],
+        "cumulative": cumulative,
+        "data_quality_counts": dq["severity"].value_counts().to_dict(),
+        "utilities": pd.read_csv(ids_file).to_dict("records") if ids_file.exists() else [],
+    }
+    (o / "summary.json").write_text(json.dumps(meta, indent=2, default=str))
+
+    charts.render_all(o, by_year, by_fn, rates, settings, synthetic)
+    report.write_findings(o, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings)
+    print(f"Wrote outputs to {o}")
+    return meta

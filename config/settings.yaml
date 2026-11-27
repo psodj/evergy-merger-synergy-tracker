@@ -1,0 +1,67 @@
+# Analysis settings. Change these, re-run `make run`, and every output updates.
+
+pudl:
+  # "stable" = latest versioned PUDL release; "nightly" = latest build;
+  # or pin a version such as "v2026.1.0" for reproducibility.
+  release: stable
+  base_url: https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop
+  tables:
+    om: out_ferc1__yearly_operating_expenses_sched320
+    revenue: out_ferc1__yearly_operating_revenues_sched300
+    plant: out_ferc1__yearly_plant_in_service_sched204
+    depreciation: out_ferc1__yearly_depreciation_summary_sched336
+
+# Legacy operating utilities. Patterns are case-insensitive regexes matched
+# against utility_name_ferc1 in any year; every utility_id_ferc1 that matches is
+# then followed through name changes (e.g. Westar Energy -> Evergy Kansas Central).
+utilities:
+  westar:
+    label: Westar Energy (KPL) / Evergy Kansas Central
+    legacy_parent: Westar Energy
+    pattern: "westar energy|evergy kansas central"
+    short: Westar / Evergy Kansas Central
+  kge:
+    label: Kansas Gas & Electric / Evergy Kansas South
+    legacy_parent: Westar Energy
+    pattern: "kansas gas (?:and|&) electric|evergy kansas south"
+    short: KG&E / Evergy Kansas South
+  kcpl:
+    label: KCP&L / Evergy Metro
+    legacy_parent: Great Plains Energy
+    pattern: "kansas city power (?:and|&) light|evergy metro"
+    short: KCP&L / Evergy Metro
+  gmo:
+    label: KCP&L Greater Missouri Ops / Evergy Missouri West
+    legacy_parent: Great Plains Energy
+    pattern: "greater missouri operations|evergy missouri west"
+    short: GMO / Evergy Missouri West
+
+analysis:
+  first_year: 2012
+  # Pre-merger baseline. 2018 is excluded because the merger closed mid-year.
+  baseline_years: [2016, 2017]
+  target_years: [2018, 2019, 2020, 2021, 2022]
+  # Data-quality thresholds
+  reconciliation_tolerance: 0.005   # 0.5% gap between a reported total and its parts
+  yoy_flag_threshold: 0.40          # flag a line that moves more than 40% in a year
+  depreciation_rate_spread_flag: 0.005  # flag functions where legacy rates differ by > 50 bps
+
+# Inflation escalator for the "no-merger" counterfactual.
+# CPI-U, U.S. city average, all items, annual average (BLS series CUUR0000SA0).
+# Verify against https://data.bls.gov/timeseries/CUUR0000SA0 before publishing.
+# Years after the last value are extended at `cpi_extension_rate`.
+cpi_u:
+  2012: 229.594
+  2013: 232.957
+  2014: 236.736
+  2015: 237.017
+  2016: 240.007
+  2017: 245.120
+  2018: 251.107
+  2019: 255.657
+  2020: 258.811
+  2021: 270.970
+  2022: 292.655
+  2023: 304.702
+  2024: 313.689
+cpi_extension_rate: 0.025
