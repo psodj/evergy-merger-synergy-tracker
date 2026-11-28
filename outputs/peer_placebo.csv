@@ -1,12 +1,12 @@
 company,label,is_evergy,implied_musd,implied_pct_of_baseline,rank
-sps,Southwestern Public Service,False,461.9809274256425,189.2957346704577,1.0
-evergy_total,Evergy (merged),True,823.363533890325,81.02916604692413,2.0
-swepco,Southwestern Electric Power Co.,False,209.3766029068459,61.92304561716316,3.0
-nsp_mn,Northern States Power (Minnesota),False,321.65346949602747,32.707052868333,4.0
-ameren_mo,Union Electric (Ameren Missouri),False,212.82927899759784,29.34563950807687,5.0
-oge,Oklahoma Gas & Electric,False,68.81554996509038,15.245078223505129,6.0
-entergy_ar,Entergy Arkansas,False,-2.4395673164117966,-0.43042357784319785,7.0
-ipl,Interstate Power & Light,False,-49.82850318116098,-24.582364776454025,8.0
-wpl,Wisconsin Power & Light,False,-53.54207157016282,-31.355477049027463,9.0
-midamerican,MidAmerican Energy,False,-219.91581800985767,-50.82235793929747,10.0
-pso,Public Service Co. of Oklahoma,False,-223.86156054725015,-119.10915715881106,11.0
+evergy_total,Evergy (merged),True,872.9091252566666,84.56045550206541,1.0
+nsp_mn,Northern States Power (Minnesota),False,333.77310826512144,36.4941830184135,2.0
+pso,Public Service Co. of Oklahoma,False,58.19787506072839,24.04850836479329,3.0
+entergy_ar,Entergy Arkansas,False,142.27307165461207,22.8007516605622,4.0
+ameren_mo,Union Electric (Ameren Missouri),False,46.924871346747295,6.615390687622476,5.0
+swepco,Southwestern Electric Power Co.,False,-5.79038451074598,-1.7378703666599136,6.0
+oge,Oklahoma Gas & Electric,False,-34.6244082423928,-7.826828922363151,7.0
+ipl,Interstate Power & Light,False,-22.476765286472897,-10.833673255317573,8.0
+sps,Southwestern Public Service,False,-34.486031884558486,-14.566712340144983,9.0
+wpl,Wisconsin Power & Light,False,-71.31663444243867,-41.67157059222632,10.0
+midamerican,MidAmerican Energy,False,-292.887234295542,-68.24548728816116,11.0

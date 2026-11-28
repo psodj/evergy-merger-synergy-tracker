@@ -10,36 +10,49 @@ with a RAID log.
 
 ![Did Evergy deliver the merger savings it promised? Promised vs. estimated savings by year](outputs/charts/target_vs_implied.png)
 
-- **Costs fell by about the promised amount or more.** Over
-  2018–2022, non-fuel O&M came in **$533M–$1,128M** below the estimated no-merger path (median **$928M**),
-  against a public savings target of **$572M**. Two of the three counterfactual methods clear the target; the
-  most conservative falls just short. This is a top-down estimate: it shows cost reductions *consistent with*
-  the merger plan, not proof the merger caused all of them.
-- **Slow start, strong finish.** Costs *rose* about $50M in 2018. Evergy reported that severance from its
+- **Costs fell by more than the promised amount.** Over 2018–2022, non-fuel O&M came in **$741M–$1,354M**
+  below the estimated no-merger path (median **$1,038M**), against a public savings target of **$572M**. All
+  four counterfactual methods clear the target. This is a top-down estimate: it shows cost reductions
+  *consistent with* the merger plan, not proof the merger caused all of them.
+- **Evergy beat utilities that didn't merge.** Measured against the cost trend of 10 nearby SPP/MISO utilities
+  with no merger, Evergy's savings come to **$873M**. In a placebo test that treats each peer as if it had
+  merged, Evergy's result (+85% of its 2016–17 annual cost, cumulatively) ranks **1st of 11**; the peers range
+  from −68% to +36%. One caveat: Evergy was already drifting about 1 point a year below the peers before the
+  merger, so the peer estimate may be somewhat high.
+- **Slow start, strong finish.** Costs *rose* about $20M in 2018. Evergy reported that severance from its
   voluntary exit program pushed 2018 net savings below target, which is likely part of the explanation;
-  transition costs and other 2018 effects aren't separated here. Savings ran ahead of target from 2020; the
-  2022 median is **$380M** vs. a **$146M** target.
-- **Conservative read:** excluding power production (where plant retirements outside the merger plan
-  muddy the picture), transmission, distribution, customer and A&G functions alone show **$491M**.
+  transition costs and other 2018 effects aren't separated here. Savings beat the target from 2019; the 2022
+  median is **$362M** vs. a **$146M** target.
+- **Conservative read:** excluding power production (where plant retirements outside the merger plan muddy
+  the picture), transmission, distribution, customer and A&G functions alone show **$491M**.
 - **Cross-check:** Evergy said it saved more than $1B in operating costs over the first five years. That's a
   broader measure than non-fuel O&M, so it supports the direction of this estimate rather than confirming it.
 
+![Evergy vs. utilities that didn't merge](outputs/charts/peer_index.png)
+
 ### The adjustments, and how much they matter
 
-The headline removes seven accounts that are pass-through charges or swing for accounting reasons
-(see [methodology](docs/methodology.md)). Those are judgment calls, so here is what happens without them
+The headline removes eight accounts that are pass-through charges, fuel-recovery adjustments or accounting
+swings (see [methodology](docs/methodology.md)). Those are judgment calls, so here is what happens without them
 (cumulative 2018–2022, target $572M):
 
 | Scenario | Low | Median | High |
 |---|---:|---:|---:|
-| All seven excluded (headline) | $533M | **$928M** | $1,128M |
-| None excluded (as reported) | $1,130M | $1,355M | $1,542M |
-| 565 + 566 kept in together | $887M | $1,063M | $1,241M |
-| 926 pensions & benefits kept in | $557M | $1,041M | $1,276M |
+| All eight excluded (headline) | $741M | **$1,038M** | $1,354M |
+| None excluded (as reported) | $800M | $1,259M | $1,548M |
+| 557 kept in | $493M | $883M | $1,153M |
+| 565 kept in | $724M | $925M | $1,204M |
+| 565 + 566 kept in together | $901M | $1,228M | $1,477M |
+| 926 pensions & benefits kept in | $729M | $1,086M | $1,503M |
 
-Putting accounts back mostly *raises* the estimate, and the median beats the target in every scenario tested
-(full table: `outputs/exclusion_sensitivity.csv`). The exclusions are the conservative choice, not the source
-of the result.
+The median beats the target in every scenario tested (full table: `outputs/exclusion_sensitivity.csv`). Most
+exclusions *lower* the estimate. Two raise it: **account 557** (+$155M) and **account 565 alone** (+$113M).
+Those are the calls to scrutinize. Account 557 is excluded because several peers book fuel-recovery adjustments
+there (Southwestern Public Service's non-fuel production cost went *negative* with it included), and the peer
+comparison only works if Evergy and the peers use the same definition. At Evergy, 557 swung from −$46M
+(KCP&L, 2016) to +$20–32M a year in 2018–2020, then about $3M a year from 2021; that pattern fits
+fuel-recovery activity but isn't confirmed. With 557 kept in, the placebo test is distorted by that negative SPS
+data and Evergy ranks 2nd of 11.
 
 What the data-integrity checks caught:
 

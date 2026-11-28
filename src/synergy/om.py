@@ -65,6 +65,7 @@ ACCOUNT_LABELS = {
     "scheduling_system_control_and_dispatch_services": "561.4 Scheduling, system control & dispatch",
     "reliability_planning_and_standards_development_services": "561.8 Reliability planning & standards",
     "regional_market_expenses": "575 Regional market expenses",
+    "other_expenses_other_power_supply_expenses": "557 Other power supply expenses",
     "customer_assistance_expenses": "908 Customer assistance",
     "employee_pensions_and_benefits": "926 Employee pensions & benefits",
 }

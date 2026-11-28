@@ -1,22 +1,22 @@
 # Findings: Evergy merger synergy tracker
 
-_Generated 2026-11-28 from PUDL release `stable` (FERC Form 1, report years 2012-2024)._
+_Generated 2026-11-27 from PUDL release `stable` (FERC Form 1, report years 2012-2024)._
 
 ## Bottom line
 
-- **Cumulative 2018-2022 (adjusted view):** non-fuel O&M came in $493M-$1,153M below the estimated no-merger path (median method $883M), against a public NFOM savings target of $572M. The estimate is above the target under some methods and below it under others. These are cost reductions consistent with the merger savings plan; a top-down estimate can't prove the merger caused all of them.
-- **2022 run-rate:** implied savings of $367M vs. a target of $146M ($220M variance).
+- **Cumulative 2018-2022 (adjusted view):** non-fuel O&M came in $741M-$1,354M below the estimated no-merger path (median method $1,038M), against a public NFOM savings target of $572M. The estimate exceeds the target under every method. These are cost reductions consistent with the merger savings plan; a top-down estimate can't prove the merger caused all of them.
+- **2022 run-rate:** implied savings of $362M vs. a target of $146M ($216M variance).
 - **Without production:** $491M of the cumulative implied savings (CPI method) comes from transmission, distribution, customer and A&G functions. Production savings overlap with plant retirements that were outside the merger plan, so this is the more conservative read.
-- **Cross-check:** Evergy itself said (2023) it saved more than $1,000M in operating costs in the first five years, well above the original target. This estimate's median of $883M is 0.9x that figure. Note the company's number covers all operating costs, not just non-fuel O&M.
-- **Adjusted vs. reported:** the adjusted view removes 7 accounts that are passed through or swing for accounting reasons (`transmission_of_electricity_by_others`, `miscellaneous_transmission_expenses`, `scheduling_system_control_and_dispatch_services`, `reliability_planning_and_standards_development_services`, `regional_market_expenses`, `customer_assistance_expenses`, `employee_pensions_and_benefits`). On reported NFOM the cumulative median would be $1,259M.
-- **Where it came from (2022):** Production (non-fuel) $188M; Administrative & general $85M; Distribution $73M. Weakest: Customer service & info (-$3M).
-- **By legacy company (cumulative, median method):** Great Plains Energy side $430M; Westar Energy side $451M.
+- **Cross-check:** Evergy itself said (2023) it saved more than $1,000M in operating costs in the first five years, well above the original target. This estimate's median of $1,038M is 1.0x that figure. Note the company's number covers all operating costs, not just non-fuel O&M.
+- **Adjusted vs. reported:** the adjusted view removes 8 accounts that are passed through or swing for accounting reasons (`transmission_of_electricity_by_others`, `miscellaneous_transmission_expenses`, `scheduling_system_control_and_dispatch_services`, `reliability_planning_and_standards_development_services`, `regional_market_expenses`, `other_expenses_other_power_supply_expenses`, `customer_assistance_expenses`, `employee_pensions_and_benefits`). On reported NFOM the cumulative median would be $1,259M.
+- **Where it came from (2022):** Production (non-fuel) $222M; Administrative & general $85M; Distribution $73M. Weakest: Customer service & info (-$3M).
+- **By legacy company (cumulative, median method):** Great Plains Energy side $604M; Westar Energy side $433M.
 
 ## Peer comparison (utilities that didn't merge)
 
-- **Peer counterfactual:** if Evergy's cost per customer had moved like the median of 10 nearby utilities that didn't merge, cumulative 2018-2022 savings would be $823M. This is now one of the four methods in the range above.
-- **Pre-merger fit (2012-2017):** Evergy's cost-per-customer index stayed within 2.8% of the peer median on average (largest gap 5.0%; drift -1.2 points a year). A close pre-merger fit makes the peers a credible stand-in.
-- **Placebo test:** treating each peer as if it had merged, Evergy's result (+81% of its 2016-17 annual cost) ranks 2 of 11; it is larger than 9 of 10 peers' placebo results (peer range -119% to +189%). Some peers cut costs as much without merging, so part of Evergy's reduction may reflect industry-wide or company-specific programs rather than the merger.
+- **Peer counterfactual:** if Evergy's cost per customer had moved like the median of 10 nearby utilities that didn't merge, cumulative 2018-2022 savings would be $873M. This is now one of the four methods in the range above.
+- **Pre-merger fit (2012-2017):** Evergy's cost-per-customer index stayed within 3.4% of the peer median on average (largest gap 4.7%; drift -1.1 points a year). The fit is reasonably close, so the peers are a credible stand-in. Evergy was already drifting below the peers before the merger, so part of the post-merger gap may be a continuation of that trend; the peer estimate may be somewhat high.
+- **Placebo test:** treating each peer as if it had merged, Evergy's result (+85% of its 2016-17 annual cost) ranks 1 of 11; it is larger than 10 of 10 peers' placebo results (peer range -68% to +36%). Evergy stands outside the range of ordinary utility-to-utility variation.
 - Peers are listed in `config/settings.yaml` with their selection rules; results in `peer_index.csv`, `peer_panel.csv` and `peer_placebo.csv`.
 
 ## How much do the excluded accounts matter?
@@ -25,32 +25,33 @@ Cumulative 2018-2022 implied savings under alternative exclusion sets (target $5
 
 | Scenario | Low | Median | High | Median beats target? |
 |---|---:|---:|---:|:---:|
-| All exclusions (headline) | $493M | $883M | $1,153M | yes |
+| All exclusions (headline) | $741M | $1,038M | $1,354M | yes |
 | No exclusions (as reported) | $800M | $1,259M | $1,548M | yes |
-| Put back 565 Transmission of electricity by others | $450M | $728M | $991M | yes |
-| Put back 566 Miscellaneous transmission expenses | $801M | $1,125M | $1,433M | yes |
-| Put back 561.4 Scheduling, system control & dispatch | $473M | $861M | $1,133M | yes |
-| Put back 561.8 Reliability planning & standards | $488M | $877M | $1,148M | yes |
-| Put back 575 Regional market expenses | $513M | $889M | $1,163M | yes |
-| Put back 908 Customer assistance | $711M | $998M | $1,306M | yes |
-| Put back 926 Employee pensions & benefits | $493M | $917M | $1,276M | yes |
-| Put back 565 + 566 together (reclassification nets out) | $678M | $986M | $1,267M | yes |
+| Put back 565 Transmission of electricity by others | $724M | $925M | $1,204M | yes |
+| Put back 566 Miscellaneous transmission expenses | $1,004M | $1,307M | $1,631M | yes |
+| Put back 561.4 Scheduling, system control & dispatch | $722M | $1,015M | $1,335M | yes |
+| Put back 561.8 Reliability planning & standards | $736M | $1,033M | $1,349M | yes |
+| Put back 575 Regional market expenses | $761M | $1,051M | $1,363M | yes |
+| Put back 557 Other power supply expenses | $493M | $883M | $1,153M | yes |
+| Put back 908 Customer assistance | $972M | $1,228M | $1,505M | yes |
+| Put back 926 Employee pensions & benefits | $729M | $1,086M | $1,503M | yes |
+| Put back 565 + 566 together (reclassification nets out) | $901M | $1,228M | $1,477M | yes |
 
-The median ranges $728M-$1,259M across these scenarios. It beats the target in every one. Putting accounts back mostly *raises* the estimate, so the headline exclusions are a conservative choice, not the source of the result.
+The median ranges $883M-$1,307M across these scenarios. It beats the target in every one. Most exclusions lower the estimate, but these raise it by more than $25M: 565 Transmission of electricity by others ($113M); 557 Other power supply expenses ($155M). Those are the judgment calls to scrutinize.
 
 ## Year by year
 
 | Year | Actual NFOM | Counterfactual (CPI) | Implied savings (range) | Target | Variance (median vs target) |
 |---|---:|---:|---:|---:|---:|
-| 2016 | $1,011M | $1,005M | -$13M to $14M | - | - |
-| 2017 | $1,021M | $1,027M | $6M to $14M | - | - |
-| 2018 | $1,101M | $1,052M | -$71M to -$7M | $47M | -$87M |
-| 2019 | $981M | $1,071M | $51M to $114M | $108M | -$11M |
-| 2020 | $868M | $1,084M | $127M to $252M | $133M | $58M |
-| 2021 | $844M | $1,135M | $193M to $345M | $137M | $131M |
-| 2022 | $846M | $1,226M | $193M to $448M | $146M | $220M |
-| 2023 | $766M | $1,277M | $276M to $592M | - | - |
-| 2024 | $795M | $1,314M | $250M to $615M | - | - |
+| 2016 | $1,056M | $1,022M | -$40M to -$25M | - | - |
+| 2017 | $1,009M | $1,044M | $29M to $41M | - | - |
+| 2018 | $1,097M | $1,069M | -$51M to -$11M | $47M | -$69M |
+| 2019 | $924M | $1,088M | $129M to $189M | $108M | $46M |
+| 2020 | $826M | $1,102M | $182M to $313M | $133M | $122M |
+| 2021 | $829M | $1,154M | $238M to $379M | $137M | $152M |
+| 2022 | $832M | $1,246M | $243M to $483M | $146M | $216M |
+| 2023 | $753M | $1,297M | $329M to $627M | - | - |
+| 2024 | $780M | $1,335M | $310M to $653M | - | - |
 
 ## Fixed-asset harmonization
 

@@ -144,9 +144,12 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
                   f"{tc.get('mean_abs_gap_pct', float('nan')):.1f}% of the peer median on average "
                   f"(largest gap {tc.get('max_abs_gap_pct', float('nan')):.1f}%; drift "
                   f"{tc.get('gap_slope_pct_per_year', float('nan')):+.1f} points a year). "
-                  + ("A close pre-merger fit makes the peers a credible stand-in."
+                  + ("The fit is reasonably close, so the peers are a credible stand-in."
                      if tc.get("mean_abs_gap_pct", 99) <= 5 and abs(tc.get("gap_slope_pct_per_year", 99)) <= 1.5
-                     else "The fit is loose, so read the peer method with caution."),
+                     else "The fit is loose, so read the peer method with caution.")
+                  + (" Evergy was already drifting below the peers before the merger, so part of the "
+                     "post-merger gap may be a continuation of that trend; the peer estimate may be "
+                     "somewhat high." if tc.get("gap_slope_pct_per_year", 0) < -0.5 else ""),
                   ]
         if not ev.empty and not others.empty:
             e = ev.iloc[0]
@@ -174,10 +177,19 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
             lines.append(f"| {r.scenario} | {_m(r.implied_low)} | {_m(r.implied_mid)} | {_m(r.implied_high)} | "
                          f"{'yes' if r.mid_beats_target else 'no'} |")
         lo, hi = sens["implied_mid"].min(), sens["implied_mid"].max()
-        lines += ["", f"The median ranges {_m(lo)}-{_m(hi)} across these scenarios. "
-                  + ("It beats the target in every one. " if sens["mid_beats_target"].all() else "")
-                  + "Putting accounts back mostly *raises* the estimate, so the headline exclusions are a "
-                  "conservative choice, not the source of the result."]
+        head = sens.iloc[0]["implied_mid"]
+        puts = sens[sens["scenario"].str.startswith("Put back") & ~sens["scenario"].str.contains(r"\+")]
+        favorable = puts[puts["implied_mid"] < head - 25]   # excluding these raises the headline
+        txt = (f"The median ranges {_m(lo)}-{_m(hi)} across these scenarios. "
+               + ("It beats the target in every one. " if sens["mid_beats_target"].all() else ""))
+        if favorable.empty:
+            txt += "Putting accounts back raises the estimate, so the exclusions are a conservative choice."
+        else:
+            names = "; ".join(f"{r.scenario.replace('Put back ', '')} ({_m(head - r.implied_mid)})"
+                              for r in favorable.itertuples())
+            txt += ("Most exclusions lower the estimate, but these raise it by more than $25M: " + names
+                    + ". Those are the judgment calls to scrutinize.")
+        lines += ["", txt]
 
     lines += ["", "## Year by year", "",
               "| Year | Actual NFOM | Counterfactual (CPI) | Implied savings (range) | Target | Variance (median vs target) |",

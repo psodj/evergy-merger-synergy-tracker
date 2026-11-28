@@ -1,6 +1,6 @@
 {
   "synthetic": false,
-  "generated": "2026-11-28",
+  "generated": "2026-11-27",
   "pudl_release": "stable",
   "years": [
     2012,
@@ -29,12 +29,12 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 492.7410332113426,
-    "implied_mid_total": 883.0120744266646,
-    "implied_high_total": 1152.7107305538786,
+    "implied_low_total": 741.1421653540075,
+    "implied_mid_total": 1038.181525741741,
+    "implied_high_total": 1354.4486959829292,
     "final_year": 2022,
     "final_year_target": 146.3,
-    "final_year_implied_mid": 366.63195649110435
+    "final_year_implied_mid": 362.3796008232972
   },
   "cumulative_reported": {
     "implied_cpi_flat_ex_production_total": 762.8859302866451,
@@ -48,12 +48,12 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 799.7206893893708,
-    "implied_mid_total": 1258.5000488916553,
-    "implied_high_total": 1547.5138117107547,
+    "implied_low_total": 799.7206893893706,
+    "implied_mid_total": 1258.5000488916698,
+    "implied_high_total": 1547.5138117107836,
     "final_year": 2022,
     "final_year_target": 146.3,
-    "final_year_implied_mid": 418.3826932873948
+    "final_year_implied_mid": 418.38269328739455
   },
   "adjusted_exclusions": {
     "transmission_of_electricity_by_others": "transmission",
@@ -61,6 +61,7 @@
     "scheduling_system_control_and_dispatch_services": "transmission",
     "reliability_planning_and_standards_development_services": "transmission",
     "regional_market_expenses": "regional_market",
+    "other_expenses_other_power_supply_expenses": "production_nonfuel",
     "customer_assistance_expenses": "customer_service",
     "employee_pensions_and_benefits": "admin_general"
   },
@@ -72,11 +73,11 @@
     "count": 10,
     "trend_check": {
       "years": "2012-2017",
-      "mean_abs_gap_pct": 2.840103839158827,
-      "max_abs_gap_pct": 4.973863130323708,
-      "gap_slope_pct_per_year": -1.2266744780211618
+      "mean_abs_gap_pct": 3.3990477263310415,
+      "max_abs_gap_pct": 4.730477309979952,
+      "gap_slope_pct_per_year": -1.0651651605218169
     },
-    "evergy_placebo_rank": 2,
+    "evergy_placebo_rank": 1,
     "placebo_n": 11
   },
   "data_quality_counts": {

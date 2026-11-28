@@ -51,6 +51,7 @@ through or swing for reasons unrelated to merger efficiency
 | 561.4 Scheduling, system control and dispatch services | RTO service billings for system control |
 | 561.8 Reliability planning and standards development services | Costs billed by the regional transmission service provider |
 | 575.1-575.8 Regional market expenses | Market administration, including costs billed by the RTO (575.7); reported as zero from 2021 |
+| 557 Other power supply expenses | Several peers book fuel and purchased-power recovery adjustments here (SPS swings to −$214M, Entergy Arkansas ±$150M). Excluded for Evergy too so the peer comparison uses one definition; this raises Evergy's headline by ~$155M (see the sensitivity table). |
 | 908 Customer assistance expenses | Customer instruction and efficiency programs, recovered through riders |
 | 926 Employee pensions and benefits | Pension and benefit accounting swings (e.g. KCP&L 926 fell ~$90M in 2023) |
 
