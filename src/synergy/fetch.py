@@ -106,7 +106,7 @@ def extract_peers(paths: Paths) -> pd.DataFrame | None:
     if missing:
         print(f"WARNING: no FERC filings matched peers {sorted(missing)}.")
     keep = ids[["utility_id_ferc1", "company"]].drop_duplicates()
-    for key in ("om", "revenue"):
+    for key in ("om", "revenue", "plant"):
         df = pd.read_parquet(paths.raw / f"{tables[key]}.parquet")
         df = df[df["utility_id_ferc1"].isin(keep["utility_id_ferc1"])].merge(keep, on="utility_id_ferc1")
         df.to_parquet(paths.interim / f"peers_{key}.parquet", index=False)

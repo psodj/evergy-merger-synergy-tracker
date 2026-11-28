@@ -67,14 +67,15 @@ What the data-integrity checks caught:
   change in the 2025 form structure is unresolved; every failure is listed in
   `outputs/data_quality_excluded_years.csv`.
 
-### Fixed-asset comparison
+### Two follow-up checks
 
-Implied composite depreciation rates (depreciation expense ÷ average plant) still differed sharply across the
-legacy utilities in 2024. **Intangible plant** (mostly software): 1.66% at Evergy Missouri West vs. 12.75% at
-Evergy Kansas Central. **General plant**: 535 bps apart. These are not approved depreciation rates, and gaps can
-reflect asset mix, asset age, fully depreciated plant or acquisition accounting as well as different approved
-lives. They're items to check against each jurisdiction's depreciation study, not proof of unfinished
-integration work.
+- **Did the savings move to capital?** If Evergy capitalized more labor and overhead after the merger, O&M
+  would fall while plant additions rise faster than peers'. The Capital shift tab compares distribution,
+  general and intangible plant additions per customer against the same 10 peers.
+- **Did customers see the benefit?** The Customer bills tab compares retail revenue per kWh and per customer
+  with the peers. Evergy's retail price rose 3% from 2016–17 to 2022 vs. 23% for the peer median, but most of
+  that gap falls in 2021–22, when fuel costs from Winter Storm Uri and the gas spike dominated, so it's a
+  directional check only.
 
 Full memo: [`outputs/findings.md`](outputs/findings.md).
 
@@ -99,7 +100,7 @@ Every utility files its costs with FERC every year. So the claim can be checked 
 | 3. Check | Logs duplicate keys, missing years and lines, totals that don't add up, and outlier swings | `src/synergy/quality.py` |
 | 4. Track synergies | Builds non-fuel O&M by FERC function and compares it to three no-merger counterfactuals and to the public target | `src/synergy/om.py` |
 | 4b. Compare with peers | Indexes Evergy's cost per customer against 10 nearby utilities that didn't merge; pre-merger fit check and placebo test | `src/synergy/peers.py` |
-| 5. Harmonize fixed assets | Compares plant mix and implied depreciation rates across the legacy books and flags gaps | `src/synergy/fixed_assets.py` |
+| 5. Follow-up checks | Did savings move to capital (plant additions vs. peers)? Did customers benefit (retail prices vs. peers)? | `src/synergy/capital.py`, `src/synergy/bills.py` |
 | 6. Report | Auto-writes the executive memo and charts; Streamlit dashboard for drill-down | `src/synergy/report.py`, `dashboard/app.py` |
 | 7. Govern | RAID log rebuilt from Evergy's public integration updates | `raid/raid_log.csv` |
 
@@ -108,11 +109,12 @@ Full method and limitations: [`docs/methodology.md`](docs/methodology.md).
 ## What you get
 
 - **`outputs/findings.md`:** the executive memo: cumulative and run-rate savings vs. target, where the savings
-  came from by function, the Westar vs. Great Plains split, fixed-asset gaps, and data-quality results.
+  came from by function, the Westar vs. Great Plains split, the peer comparison, the capital-shift and customer-bills checks, and
+  data-quality results.
   Every number is computed, so it refreshes when the data does.
-- **Dashboard** (`make dashboard`): summary KPIs, target vs. implied tracker, savings by function,
-  depreciation-rate harmonization, data-quality log, RAID log, and sources.
-- **CSV outputs:** `synergy_by_year.csv`, `synergy_by_function.csv`, `harmonization_gaps.csv`,
+- **Dashboard** (`make dashboard`): summary KPIs, target vs. implied tracker, peer comparison, capital shift,
+  customer bills, savings by function, data-quality log, RAID log, and sources.
+- **CSV outputs:** `synergy_by_year.csv`, `peer_placebo.csv`, `capital_shift.csv`, `customer_bills.csv`,
   `data_quality_log.csv` and more, ready for Excel or Power BI.
 
 ## Run it
@@ -154,7 +156,7 @@ folders). It exists only to test the code.
 
 ```
 config/      settings.yaml (utilities, baseline, thresholds, CPI) · targets.yaml (public targets + sources)
-src/synergy/ fetch · identify · quality · om · fixed_assets · report · charts · synthetic · pipeline
+src/synergy/ fetch · identify · quality · om · peers · capital · bills · report · charts · synthetic · pipeline
 dashboard/   Streamlit app
 raid/        RAID log rebuilt from public filings
 docs/        methodology

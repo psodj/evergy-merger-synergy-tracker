@@ -168,7 +168,54 @@ def placebo_chart(pl, settings, path, synthetic):
     plt.close(fig)
 
 
-def render_all(out_dir, by_year, by_fn, rates, settings, synthetic, peer_out=None):
+def capital_chart(cap, settings, path, synthetic):
+    d = cap[cap["group"] == "delivery_support"].dropna(subset=["evergy_index"]).sort_values("report_year")
+    close = max(settings["analysis"]["baseline_years"])
+    fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
+    if d["peer_median_index"].notna().any():
+        ax.plot(d["report_year"], d["peer_median_index"] * 100, color=TARGET, linewidth=2, linestyle="--",
+                label="Peer median (no merger)")
+    ax.plot(d["report_year"], d["evergy_index"] * 100, color=BLUE, linewidth=2, marker="o", markersize=5,
+            label="Evergy")
+    ax.axvline(close + 0.5, color=INK2, linewidth=0.8, linestyle=":")
+    ax.text(close + 0.6, ax.get_ylim()[1], "merger closes", fontsize=8, color=INK2, va="top")
+    b = settings.get("capital", {}).get("baseline_years", [2014, 2017])
+    ax.set_ylabel(f"Additions per customer, {min(b)}-{max(b)} = 100", color=INK2, fontsize=9)
+    _style(ax, "Did O&M savings move to capital?",
+           "Distribution, general and intangible plant additions per retail customer, indexed.")
+    ax.legend(frameon=False, fontsize=8, loc="best", labelcolor=INK)
+    ax.set_xticks(d["report_year"])
+    ax.tick_params(axis="x", rotation=45)
+    _watermark(fig, synthetic)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def bills_chart(bt, settings, path, synthetic):
+    d = bt.dropna(subset=["evergy_cents_per_kwh_index"]).sort_values("report_year")
+    close = max(settings["analysis"]["baseline_years"])
+    fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
+    if d["peer_cents_per_kwh_index"].notna().any():
+        ax.plot(d["report_year"], d["peer_cents_per_kwh_index"] * 100, color=TARGET, linewidth=2,
+                linestyle="--", label="Peer median (no merger)")
+    ax.plot(d["report_year"], d["evergy_cents_per_kwh_index"] * 100, color=BLUE, linewidth=2, marker="o",
+            markersize=5, label="Evergy")
+    ax.axvline(close + 0.5, color=INK2, linewidth=0.8, linestyle=":")
+    ax.text(close + 0.6, ax.get_ylim()[1], "merger closes", fontsize=8, color=INK2, va="top")
+    ax.set_ylabel("Retail revenue per kWh, 2016-17 = 100", color=INK2, fontsize=9)
+    _style(ax, "Did customers see the benefit?",
+           "Retail revenue per kWh (includes fuel), each utility indexed to its own 2016-17 average.")
+    ax.legend(frameon=False, fontsize=8, loc="best", labelcolor=INK)
+    ax.set_xticks(d["report_year"])
+    ax.tick_params(axis="x", rotation=45)
+    _watermark(fig, synthetic)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def render_all(out_dir, by_year, by_fn, settings, synthetic, peer_out=None, cap=None, bt=None):
     cdir = out_dir / "charts"
     cdir.mkdir(exist_ok=True)
     target_vs_implied(by_year, settings, cdir / "target_vs_implied.png", synthetic)
@@ -177,3 +224,7 @@ def render_all(out_dir, by_year, by_fn, rates, settings, synthetic, peer_out=Non
     if peer_out:
         peer_index_chart(peer_out["index"], settings, cdir / "peer_index.png", synthetic)
         placebo_chart(peer_out["placebo"], settings, cdir / "peer_placebo.png", synthetic)
+    if cap is not None and not cap.empty:
+        capital_chart(cap, settings, cdir / "capital_shift.png", synthetic)
+    if bt is not None and not bt.empty:
+        bills_chart(bt, settings, cdir / "customer_bills.png", synthetic)

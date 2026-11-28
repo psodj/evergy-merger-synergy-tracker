@@ -6,8 +6,7 @@
 |---|---|---|
 | O&M expense by FERC account | FERC Form 1, schedule 320 | `out_ferc1__yearly_operating_expenses_sched320` |
 | Retail customers | FERC Form 1, schedule 300 | `out_ferc1__yearly_operating_revenues_sched300` |
-| Plant in service by account | FERC Form 1, schedule 204 | `out_ferc1__yearly_plant_in_service_sched204` |
-| Depreciation & amortization by function | FERC Form 1, schedule 336 | `out_ferc1__yearly_depreciation_summary_sched336` |
+| Plant in service and additions by account | FERC Form 1, schedule 204 | `out_ferc1__yearly_plant_in_service_sched204` |
 | Merger savings targets | Evergy integration updates to the Missouri PSC | `config/targets.yaml` |
 | Inflation | BLS CPI-U annual average (CUUR0000SA0) | `config/settings.yaml` |
 
@@ -97,14 +96,32 @@ reduction *beyond* what comparable utilities achieved. That makes it the stricte
 
 2018 is left out of the baseline because the merger closed on June 4, 2018.
 
-## 5. Fixed-asset comparison
+## 5. Follow-up checks
 
-Implied composite depreciation rate per function = depreciation & amortization expense
-(sched. 336) ÷ average of beginning and ending plant in service (sched. 204). For each
-function, the spread between the highest and lowest legacy utility is flagged when it
-exceeds 50 bps (configurable). These are composite ratios, not approved depreciation rates:
-gaps can reflect asset mix, asset age, fully depreciated plant or acquisition accounting. A flag is a prompt
-to check against each jurisdiction's depreciation study, not proof of unfinished integration work.
+### Did the savings move to capital?
+
+A utility can lower O&M by capitalizing more labor and overhead. The test compares Evergy's plant additions
+(FERC schedule 204) per retail customer with the peers', using the same index method as the peer comparison.
+
+- **Test group:** distribution + general + intangible plant, where capitalized overhead and labor show up.
+  Production and transmission additions are driven by large discrete projects and are shown for reference only.
+- **Baseline:** 2014–2017 average (four years, because additions are lumpy).
+- **Excess additions** = actual − (Evergy baseline per customer × peer median index × Evergy customers), summed
+  over 2018–2022. This is an upper bound on shifted cost: capital growth also reflects grid investment unrelated
+  to the merger.
+
+### Did customers see the benefit?
+
+Retail revenue per kWh and per customer (schedule 300, sales to ultimate consumers), indexed to 2016–17 and
+compared with the peer median. Retail revenue includes fuel and purchased power, which swing with gas prices
+and depend on each utility's fuel mix and deferral practices, so the memo separates the fuel-shock years
+(2021–22) from the rest. It is a directional check, not a measure of merger savings.
+
+### Removed: depreciation-rate comparison
+
+An earlier version compared composite depreciation rates (depreciation ÷ average plant) across the legacy
+utilities. It was removed because composite ratios can't separate approved-rate differences from asset mix and
+age, and showed no clear post-merger convergence.
 
 ## 6. Data-quality checks
 

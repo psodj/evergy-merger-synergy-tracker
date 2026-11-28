@@ -5,7 +5,7 @@ import json
 import pandas as pd
 import pytest
 
-from synergy import fetch, fixed_assets as fa, om, pipeline, synthetic
+from synergy import capital, fetch, om, pipeline, synthetic
 from synergy.config import Paths, load_settings
 from synergy.identify import identify_utilities
 
@@ -48,13 +48,6 @@ def test_cpi_flat_counterfactual_holds_real_baseline():
     nfom = pd.Series({2016: 100.0, 2017: 100.0 * s["cpi_u"][2017] / s["cpi_u"][2016], 2020: 0.0})
     cf = om.counterfactuals(nfom, None, s)
     assert cf.loc[2020, "cpi_flat"] == pytest.approx(100.0 * s["cpi_u"][2020] / s["cpi_u"][2016])
-
-
-def test_implied_depreciation_rate():
-    plant = pd.DataFrame([{"company": "a", "report_year": 2017, "function": "general",
-                           "ending_musd": 110.0, "average_musd": 100.0}])
-    depr = pd.DataFrame([{"company": "a", "report_year": 2017, "function": "general", "depr_musd": 4.0}])
-    assert fa.depreciation_rates(plant, depr)["implied_rate"].iloc[0] == pytest.approx(0.04)
 
 
 def test_demo_excludes_decoy_utility(demo):
@@ -113,3 +106,30 @@ def test_placebo_ranks_evergy_and_catches_peer_program(demo):
     assert meta["peers"]["evergy_placebo_rank"] == 1
     others = pl[~pl["is_evergy"]].set_index("company")["implied_pct_of_baseline"]
     assert others.idxmax() == "sps"   # the fixture's peer-level cost program stands out among peers
+
+
+def test_capital_additions_groups():
+    plant = pd.DataFrame([
+        {"company": "a", "report_year": 2017, "ferc_account_label": lab, "additions": v * 1e6,
+         "plant_status": "in_service", "utility_type": "electric"}
+        for lab, v in [("distribution_plant", 10), ("general_plant", 2), ("intangible_plant", 1),
+                       ("production_plant", 50), ("electric_plant_in_service", 70)]])
+    a = capital.additions(plant).set_index("group")["additions_musd"]
+    assert a["delivery_support"] == pytest.approx(13)
+    assert a["production"] == pytest.approx(50)
+
+
+def test_demo_capital_and_bills_outputs(demo):
+    p, meta = demo
+    cap = pd.read_csv(p.output_dir / "capital_shift.csv")
+    assert set(cap["group"]) == {"delivery_support", "transmission", "production", "total"}
+    assert meta["capital"]["has_peers"] is True
+    # fixture: Evergy and peers grow plant at the same rates, so excess should be small vs. additions
+    g = meta["capital"]["delivery_support"]
+    assert abs(g["cumulative_excess_musd"]) < 0.25 * g["cumulative_actual_musd"]
+    bt = pd.read_csv(p.output_dir / "customer_bills.csv")
+    assert bt["evergy_cents_per_kwh"].notna().all()
+    assert meta["bills"]["has_peers"] is True
+    for chart in ("capital_shift.png", "customer_bills.png"):
+        assert (p.output_dir / "charts" / chart).exists()
+    assert not (p.output_dir / "harmonization_gaps.csv").exists()

@@ -97,6 +97,15 @@ peers:
 peer_settings:
   min_peers_per_year: 5    # a year's peer index needs at least this many peers reporting
 
+# Capital-shift test: baseline for plant additions (four years, because additions are lumpy)
+capital:
+  baseline_years: [2014, 2015, 2016, 2017]
+
+# Customer-bills check: years when fuel costs (passed through to customers) were
+# dominated by shocks: Winter Storm Uri (Feb 2021) and the 2022 gas-price spike.
+bills:
+  fuel_shock_years: [2021, 2022]
+
 analysis:
   first_year: 2012
   # Last year analyzed. 2025 data fail reconciliation for all four utilities (incomplete
@@ -126,7 +135,6 @@ analysis:
   yoy_flag_threshold: 0.40          # flag a line that moves more than 40% in a year
   reclass_min_musd: 20              # flag two accounts that move in opposite directions by at least this much...
   reclass_offset_tolerance: 0.25    # ...and offset each other within 25% (a likely reclassification)
-  depreciation_rate_spread_flag: 0.005  # flag functions where legacy rates differ by > 50 bps
 
 # Inflation escalator for the "no-merger" counterfactual.
 # CPI-U, U.S. city average, all items, annual average (BLS series CUUR0000SA0).

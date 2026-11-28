@@ -7,13 +7,13 @@ from datetime import date
 
 import pandas as pd
 
-from . import charts, fixed_assets as fa, om, peers, quality, report
+from . import bills, capital, charts, fixed_assets as fa, om, peers, quality, report
 from .config import Paths, load_settings, load_targets
 
 
 def load_interim(paths: Paths) -> dict[str, pd.DataFrame]:
     out = {}
-    for key in ("om", "revenue", "plant", "depreciation"):
+    for key in ("om", "revenue", "plant"):
         f = paths.interim / f"{key}.parquet"
         if not f.exists():
             raise FileNotFoundError(f"{f} not found. Run `python -m synergy fetch` first.")
@@ -44,13 +44,18 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
 
     # --- Peer comparison (fourth counterfactual), if the peer extract exists
     peer_data, pidx, pidx_rep, peer_out = None, None, None, None
+    peer_plant, peer_rev_kept, peer_cust = None, None, None
     pf = paths.interim / "peers_om.parquet"
     if pf.exists() and settings.get("peers"):
         p_om = pd.read_parquet(pf)
         p_rev = pd.read_parquet(paths.interim / "peers_revenue.parquet")
         keep = lambda x: x[(x["report_year"] >= a["first_year"]) & (x["report_year"] <= last)]  # noqa: E731
         peer_wide = om.om_wide(keep(p_om))
-        peer_cust = peers.peer_customers(keep(p_rev))
+        peer_rev_kept = keep(p_rev)
+        peer_cust = peers.peer_customers(peer_rev_kept)
+        ppf = paths.interim / "peers_plant.parquet"
+        if ppf.exists():
+            peer_plant = keep(pd.read_parquet(ppf))
         peer_data = (peer_wide, peer_cust)
         pidx = peers.peer_index(peer_wide, peer_cust, excl, settings)
         pidx_rep = peers.peer_index(peer_wide, peer_cust, {}, settings)
@@ -81,17 +86,16 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
                 .pivot_table(index="report_year", columns="expense_type", values="musd", aggfunc="sum")
                 .reset_index())
 
-    # --- Fixed-asset harmonization --------------------------------------
-    plant_fn = fa.plant_by_function(d["plant"])
-    depr_fn = fa.depreciation_by_function(d["depreciation"])
-    rates = fa.depreciation_rates(plant_fn, depr_fn)
-    compare_years = [y for y in [max(a["baseline_years"]), max(years)] if y in years]
-    gaps = fa.harmonization_gaps(rates, sorted(set(compare_years)), a["depreciation_rate_spread_flag"])
-    mix = fa.plant_mix(plant_fn)
-    short = {k: v["short"] for k, v in settings["utilities"].items()}
-    for col in ("lowest", "highest"):
-        if col in gaps:
-            gaps[col] = gaps[col].map(short).fillna(gaps[col])
+    # --- Capital shift: did O&M savings move to the balance sheet? -------
+    ev_cust = cust[cust["company"] == "evergy_total"].set_index("report_year")["customers"]
+    cap_table, cap_summary = capital.analyze(
+        capital.additions(d["plant"]), ev_cust,
+        capital.additions(peer_plant) if peer_plant is not None else None, peer_cust, settings)
+    cap_summary["has_peers"] = peer_plant is not None
+
+    # --- Customer bills: did customers see the benefit? -------------------
+    bill_table, bill_summary = bills.analyze(d["revenue"], peer_rev_kept, settings)
+    bill_summary["has_peers"] = peer_rev_kept is not None
 
     # --- Data quality -----------------------------------------------------
     dq = quality.run_all(wide, fa.plant_wide(d["plant"]), d["om"], fa.plant_long(d["plant"]),
@@ -117,10 +121,10 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     by_fn.to_csv(o / "synergy_by_function.csv", index=False)
     by_fn_rep.to_csv(o / "synergy_by_function_reported.csv", index=False)
     by_parent.to_csv(o / "synergy_by_legacy_parent.csv", index=False)
-    plant_fn.to_csv(o / "plant_by_function.csv", index=False)
-    rates.to_csv(o / "depreciation_rates.csv", index=False)
-    gaps.to_csv(o / "harmonization_gaps.csv", index=False)
-    mix.to_csv(o / "plant_mix.csv", index=False)
+    cap_table.to_csv(o / "capital_shift.csv", index=False)
+    bill_table.to_csv(o / "customer_bills.csv", index=False)
+    for stale in ("depreciation_rates.csv", "harmonization_gaps.csv", "plant_mix.csv", "plant_by_function.csv"):
+        (o / stale).unlink(missing_ok=True)
     dq.to_csv(o / "data_quality_log.csv", index=False)
     sens.to_csv(o / "exclusion_sensitivity.csv", index=False)
     if peer_out:
@@ -147,13 +151,15 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
             if peer_out["placebo"]["implied_pct_of_baseline"].notna().any() else None,
             "placebo_n": int(peer_out["placebo"]["implied_pct_of_baseline"].notna().sum()),
         },
+        "capital": cap_summary,
+        "bills": bill_summary,
         "data_quality_counts": dq["severity"].value_counts().to_dict(),
         "utilities": pd.read_csv(ids_file).to_dict("records") if ids_file.exists() else [],
     }
     (o / "summary.json").write_text(json.dumps(meta, indent=2, default=str))
 
-    charts.render_all(o, by_year, by_fn, rates, settings, synthetic, peer_out)
-    report.write_findings(o, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items,
-                          sens, late_dq, peer_out)
+    charts.render_all(o, by_year, by_fn, settings, synthetic, peer_out, cap_table, bill_table)
+    report.write_findings(o, meta, by_year, by_fn, by_parent, dq, targets, settings, items,
+                          sens, late_dq, peer_out, cap_table, bill_table)
     print(f"Wrote outputs to {o}")
     return meta

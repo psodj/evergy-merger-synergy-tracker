@@ -20,14 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 REAL, SYN = ROOT / "outputs", ROOT / "outputs_synthetic"
 
 BLUE, BLUE_LIGHT, RED, GRAY = "#257de0", "rgba(37,125,224,0.18)", "#ec4647", "#9c9c9c"
-COMPANY_COLORS = {"westar": "#257de0", "kge": "#f47230", "kcpl": "#00b894", "gmo": "#f2a600"}
-FN_LABELS = {
-    "intangible": "Intangible", "steam_production": "Steam production",
-    "nuclear_production": "Nuclear production", "hydraulic_production": "Hydro production",
-    "other_production": "Other production", "transmission": "Transmission",
-    "distribution": "Distribution", "general": "General", "total": "Total",
-}
-
 st.set_page_config(page_title="Evergy merger synergy tracker", layout="wide")
 
 
@@ -51,9 +43,6 @@ def load(folder: str, view: str):
         "by_year": read(f"synergy_by_year{sfx}.csv"),
         "by_fn": read(f"synergy_by_function{sfx}.csv"),
         "by_parent": read("synergy_by_legacy_parent.csv"),
-        "rates": read("depreciation_rates.csv"),
-        "gaps": read("harmonization_gaps.csv"),
-        "mix": read("plant_mix.csv"),
         "dq": read("data_quality_log.csv"),
     }
 
@@ -82,7 +71,8 @@ if meta["synthetic"]:
     st.error("SYNTHETIC TEST DATA. These numbers are generated to test the code and say nothing "
              "about Evergy. Run `make all` to load the real FERC data.", icon="⚠️")
 
-tabs = st.tabs(["Summary", "Synergy tracker", "Peer comparison", "By function", "Fixed assets", "Data quality", "RAID log", "Sources"])
+tabs = st.tabs(["Summary", "Synergy tracker", "Peer comparison", "Capital shift", "Customer bills",
+                "By function", "Data quality", "RAID log", "Sources"])
 
 # ---------------------------------------------------------------- Summary
 with tabs[0]:
@@ -216,8 +206,87 @@ with tabs[2]:
                 st.dataframe(pd.read_csv(pp), width="stretch", hide_index=True)
                 st.caption("Peer list and selection rules: config/settings.yaml (peers).")
 
-# ------------------------------------------------------------ By function
+# --------------------------------------------------------- Capital shift
 with tabs[3]:
+    cf_ = choice / "capital_shift.csv"
+    if not cf_.exists():
+        st.info("Run `python -m synergy run` to build this tab.")
+    else:
+        cap = pd.read_csv(cf_)
+        cs = meta.get("capital") or {}
+        g = cs.get("delivery_support") or {}
+        st.caption("Question: did Evergy's O&M fall partly because it capitalized more work (labor and overheads "
+                   "charged to construction instead of expense)? If so, its plant additions would grow faster "
+                   "than its peers'.")
+        k1, k2, k3 = st.columns(3)
+        k1.metric(f"Additions, {min(ty)}-{max(ty)}", f"${g.get('cumulative_actual_musd', float('nan')):,.0f}M",
+                  help="Distribution + general + intangible plant")
+        if cs.get("has_peers") and pd.notna(g.get("cumulative_peer_path_musd")):
+            k2.metric("On the peers' growth path", f"${g['cumulative_peer_path_musd']:,.0f}M")
+            k3.metric("Excess vs. peer path", f"${g['cumulative_excess_musd']:,.0f}M",
+                      f"{g['cumulative_excess_musd'] / meta['cumulative']['implied_mid_total']:.0%} of the O&M saving"
+                      if meta["cumulative"]["implied_mid_total"] else None, delta_color="off")
+        else:
+            st.info("Peer plant data not extracted yet. In your Codespace run `python -m synergy peers`, then "
+                    "`python -m synergy run`.")
+        grp = st.radio("Plant group", ["delivery_support", "transmission", "production", "total"], horizontal=True,
+                       format_func=lambda x: cap.loc[cap["group"] == x, "label"].iloc[0])
+        d_ = cap[cap["group"] == grp]
+        fig = go.Figure()
+        if d_["peer_median_index"].notna().any():
+            fig.add_scatter(x=d_["report_year"], y=d_["peer_median_index"] * 100, name="Peer median (no merger)",
+                            line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="%{y:.0f}")
+        fig.add_scatter(x=d_["report_year"], y=d_["evergy_index"] * 100, name="Evergy", mode="lines+markers",
+                        line=dict(color=BLUE, width=2), hovertemplate="%{y:.0f}")
+        fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
+        b_ = settings.get("capital", {}).get("baseline_years", [2014, 2017])
+        st.plotly_chart(layout(fig, "Plant additions per customer", f"Index, {min(b_)}-{max(b_)} average = 100"),
+                        width="stretch")
+        st.caption("Distribution, general and intangible plant is the test group: that's where capitalized "
+                   "overhead and labor show up. Production and transmission additions are driven by large "
+                   "projects, so they're shown for reference only. Excess additions are an upper bound on shifted "
+                   "cost, since capital growth also reflects grid investment unrelated to the merger.")
+        with st.expander("Data"):
+            st.dataframe(d_.drop(columns=["group"]).style.format(precision=2, na_rep="-"), width="stretch",
+                         hide_index=True)
+
+# -------------------------------------------------------- Customer bills
+with tabs[4]:
+    bf_ = choice / "customer_bills.csv"
+    if not bf_.exists():
+        st.info("Run `python -m synergy run` to build this tab.")
+    else:
+        bt = pd.read_csv(bf_)
+        bs = meta.get("bills") or {}
+        st.caption("Question: did customers see the benefit? Compares Evergy's retail revenue per kWh and per "
+                   "customer with the same peers. Retail revenue includes fuel, which swings with gas prices, so "
+                   "treat this as a directional check.")
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Retail revenue per kWh, 2016-17", f"{bs.get('evergy_cents_baseline', float('nan')):.2f}¢")
+        k2.metric(f"In {max(ty)}", f"{bs.get('evergy_cents_final_target_year', float('nan')):.2f}¢")
+        if bs.get("has_peers") and pd.notna(bs.get("cumulative_customer_difference_musd")):
+            v = bs["cumulative_customer_difference_musd"]
+            k3.metric(f"vs. peer price path, {min(ty)}-{max(ty)}", f"${abs(v):,.0f}M " + ("less" if v > 0 else "more"),
+                      help="What Evergy's retail customers paid compared with the peers' price trend")
+        metric = st.radio("Measure", ["cents_per_kwh", "revenue_per_customer"], horizontal=True,
+                          format_func={"cents_per_kwh": "Revenue per kWh", "revenue_per_customer": "Revenue per customer"}.get)
+        fig = go.Figure()
+        if bt[f"peer_{metric}_index"].notna().any():
+            fig.add_scatter(x=bt["report_year"], y=bt[f"peer_{metric}_index"] * 100, name="Peer median (no merger)",
+                            line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="%{y:.0f}")
+        fig.add_scatter(x=bt["report_year"], y=bt[f"evergy_{metric}_index"] * 100, name="Evergy",
+                        mode="lines+markers", line=dict(color=BLUE, width=2), hovertemplate="%{y:.0f}")
+        fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
+        st.plotly_chart(layout(fig, "Retail prices: Evergy vs. utilities that didn't merge",
+                               "Index, 2016-17 average = 100"), width="stretch")
+        st.caption("Each utility is indexed to its own 2016-17 average. Below the peer line = Evergy's customers "
+                   "saw smaller increases. The merger included bill credits and a five-year base-rate freeze; fuel "
+                   "costs, weather and sales mix also move these numbers.")
+        with st.expander("Data"):
+            st.dataframe(bt.style.format(precision=2, na_rep="-"), width="stretch", hide_index=True)
+
+# ------------------------------------------------------------ By function
+with tabs[5]:
     bf = d["by_fn"]
     years = sorted(bf["report_year"].unique())
     default = max(ty) if max(ty) in years else years[-1]
@@ -236,49 +305,8 @@ with tabs[3]:
     st.caption("Production (non-fuel) is the noisiest line: plant retirements announced in 2017 were "
                "outside the merger plan, so read savings there as an upper bound.")
 
-# ---------------------------------------------------------- Fixed assets
-with tabs[4]:
-    rates = d["rates"][d["rates"]["function"] != "total"].copy()
-    fns = [f for f in FN_LABELS if f in set(rates["function"])]
-    fn = st.selectbox("Plant function", fns, format_func=FN_LABELS.get,
-                      index=fns.index("distribution") if "distribution" in fns else 0)
-    r = rates[rates["function"] == fn]
-    fig = go.Figure()
-    for comp in COMPANY_COLORS:
-        g = r[r["company"] == comp]
-        if not g.empty:
-            fig.add_scatter(x=g["report_year"], y=g["implied_rate"] * 100, name=short[comp],
-                            mode="lines+markers", line=dict(color=COMPANY_COLORS[comp], width=2),
-                            hovertemplate="%{y:.2f}%")
-    st.plotly_chart(layout(fig, f"Implied depreciation rate: {FN_LABELS[fn]}", "% of average plant"),
-                    width="stretch")
-    gaps = d["gaps"].copy()
-    gaps["function"] = gaps["function"].map(FN_LABELS).fillna(gaps["function"])
-    st.subheader("Depreciation rate gaps")
-    st.dataframe(gaps.style.format({"lowest_rate": "{:.2%}", "highest_rate": "{:.2%}",
-                                    "spread_bps": "{:,.0f}", "plant_musd": "${:,.0f}M"}),
-                 width="stretch", hide_index=True)
-    st.caption("Implied rate = depreciation & amortization (FERC sched. 336) / average of beginning and "
-               "ending plant in service (sched. 204). Flag = spread above "
-               f"{settings['analysis']['depreciation_rate_spread_flag'] * 1e4:.0f} bps. These are composite "
-               "ratios, not approved rates: gaps can reflect asset mix, asset age or fully depreciated plant. "
-               "Check flags against each jurisdiction's depreciation study.")
-
-    mix = d["mix"]
-    latest = mix["report_year"].max()
-    m = mix[mix["report_year"] == latest]
-    fig = go.Figure()
-    for comp in COMPANY_COLORS:
-        g = m[m["company"] == comp]
-        if not g.empty:
-            fig.add_bar(x=g["function"].map(FN_LABELS), y=g["share"] * 100, name=short[comp],
-                        marker_color=COMPANY_COLORS[comp], hovertemplate="%{y:.1f}%")
-    fig = layout(fig, f"Plant mix by function, {latest}", "% of electric plant in service")
-    fig.update_layout(barmode="group", bargap=0.25, bargroupgap=0.08, hovermode="closest")
-    st.plotly_chart(fig, width="stretch")
-
 # ---------------------------------------------------------- Data quality
-with tabs[5]:
+with tabs[6]:
     dq = d["dq"]
     sev = st.multiselect("Severity", ["error", "warning", "info"], default=["error", "warning", "info"])
     dq = dq[dq["severity"].isin(sev)].assign(company=lambda x: x["company"].map(short).fillna(x["company"]))
@@ -293,7 +321,7 @@ with tabs[5]:
                f"{settings['analysis']['yoy_flag_threshold']:.0%}.")
 
 # -------------------------------------------------------------- RAID log
-with tabs[6]:
+with tabs[7]:
     raid = pd.read_csv(ROOT / "raid" / "raid_log.csv")
     types = st.multiselect("Type", sorted(raid["type"].unique()), default=sorted(raid["type"].unique()))
     st.dataframe(raid[raid["type"].isin(types)], width="stretch", hide_index=True,
@@ -302,7 +330,7 @@ with tabs[6]:
                "'Fact' rows restate the filing; owner roles are illustrative, not named people.")
 
 # --------------------------------------------------------------- Sources
-with tabs[7]:
+with tabs[8]:
     st.markdown(f"- Data: [PUDL](https://catalyst.coop/pudl/) FERC Form 1 tables, release `{meta['pudl_release']}`")
     g = targets["gross_efficiencies"]
     st.markdown(f"- Targets: [{g['source'].strip()}]({g['source_url']})")

@@ -10,10 +10,8 @@ import re
 
 import pandas as pd
 
-from .fixed_assets import PLANT_FUNCTIONS
 from .om import FUEL_AND_PURCHASED_POWER, FUNCTION_LINES
 
-FN_NAMES = {**{v: v.replace("_", " ").capitalize() for v in PLANT_FUNCTIONS.values()}}
 
 
 def _m(x: float) -> str:
@@ -58,8 +56,8 @@ def swing_drivers(items, company, year, n=3):
     return [(k, v) for k, v in top.items() if abs(v) >= 1]
 
 
-def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, settings, items=None,
-                   sens=None, late_dq=None, peer_out=None):
+def write_findings(out_dir, meta, by_year, by_fn, by_parent, dq, targets, settings, items=None,
+                   sens=None, late_dq=None, peer_out=None, cap=None, bt=None):
     c = meta["cumulative"]
     ty = settings["analysis"]["target_years"]
     fy = c["final_year"]
@@ -200,24 +198,65 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, gaps, dq, targets, 
         lines.append(f"| {r.report_year} | {_m(r.actual_nfom)} | {_m(r.cpi_flat)} | "
                      f"{_m(r.implied_low)} to {_m(r.implied_high)} | {tgt} | {var} |")
 
-    lines += ["", "## Fixed-asset harmonization", ""]
-    if gaps.empty:
-        lines.append("No depreciation data available to compare.")
-    else:
-        for y, g in gaps.groupby("report_year"):
-            flagged = g[g["flag"] & (g["function"] != "total")]
-            lines.append(f"- **{y}:** {len(flagged)} plant functions where implied depreciation rates differ "
-                         f"by more than {settings['analysis']['depreciation_rate_spread_flag'] * 1e4:.0f} bps "
-                         "across the legacy utilities.")
-            for r in flagged.head(4).itertuples():
-                lines.append(f"  - {FN_NAMES.get(r.function, r.function)}: {r.lowest} {r.lowest_rate:.2%} vs "
-                             f"{r.highest} {r.highest_rate:.2%} ({r.spread_bps:,.0f} bps, "
-                             f"{_m(r.plant_musd)} of plant)")
-        lines.append("- These are composite ratios (depreciation expense / average plant), not approved "
-                     "depreciation rates. Gaps can reflect asset mix, asset age, fully depreciated plant or "
-                     "acquisition accounting as well as different approved lives. Treat them as items to "
-                     "investigate against each jurisdiction's depreciation study, not as proof of "
-                     "unfinished integration work.")
+    cs = meta.get("capital") or {}
+    if cs.get("delivery_support"):
+        g = cs["delivery_support"]
+        o_sav = c["implied_mid_total"]
+        lines += ["", "## Did the savings move to capital?", ""]
+        if cs.get("has_peers") and pd.notna(g.get("cumulative_excess_musd")):
+            ex = g["cumulative_excess_musd"]
+            lines.append(
+                f"- **Distribution, general and intangible plant additions, {c['target_years']}:** "
+                f"{_m(g['cumulative_actual_musd'])} actual vs. {_m(g['cumulative_peer_path_musd'])} if Evergy's "
+                f"additions per customer had grown like the peers' ({_m(ex)} "
+                + ("above" if ex >= 0 else "below") + " the peer path).")
+            if ex <= 0:
+                lines.append("- Evergy did **not** add capital faster than its peers in the areas where capitalized "
+                             "overhead shows up, so there's no sign the O&M savings were relabeled as capital.")
+            else:
+                share = ex / o_sav if o_sav else float("nan")
+                lines.append(
+                    f"- That excess is {share:.0%} of the {_m(o_sav)} median O&M saving. It's an **upper bound** on "
+                    "cost that could have shifted: capital growth also reflects grid investment unrelated to the "
+                    "merger. "
+                    + ("Even if all of it were shifted cost, savings would still exceed the target."
+                       if o_sav - ex > c["target_nfom_total"] else
+                       "If most of it were shifted cost, the remaining savings would fall below the target, so "
+                       "this needs a closer look (capitalization policies, overhead rates)."))
+        else:
+            lines.append("- Peer plant data not extracted yet (`python -m synergy peers`), so only Evergy's own "
+                         "trend is available.")
+        for grp in ("transmission", "total"):
+            gg = cs.get(grp) or {}
+            if pd.notna(gg.get("cumulative_excess_musd", float("nan"))):
+                lines.append(f"- For reference, {gg['label'].lower()}: {_m(gg['cumulative_excess_musd'])} vs. the "
+                             "peer path (driven by large projects, not used for the test).")
+
+    bsum = meta.get("bills") or {}
+    if bsum:
+        lines += ["", "## Did customers see the benefit?", ""]
+        lines.append(
+            f"- **Retail revenue per kWh:** {bsum['evergy_cents_baseline']:.2f}¢ in 2016-17 vs. "
+            f"{bsum['evergy_cents_final_target_year']:.2f}¢ in {max(ty)}"
+            + (f"; indexed to 2016-17, Evergy {bsum['evergy_index_final_target_year'] * 100:.0f} vs. peer median "
+               f"{bsum['peer_index_final_target_year'] * 100:.0f}, and {bsum['evergy_index_latest'] * 100:.0f} vs. "
+               f"{bsum['peer_index_latest'] * 100:.0f} in {bsum['latest_year']}."
+               if bsum.get("has_peers") and pd.notna(bsum.get("peer_index_final_target_year")) else "."))
+        d_ = bsum.get("cumulative_customer_difference_musd")
+        if bsum.get("has_peers") and d_ is not None and pd.notna(d_):
+            lines.append(
+                f"- On the peers' price path, Evergy's retail customers would have paid {_m(abs(d_))} "
+                + ("more" if d_ > 0 else "less") + f" over {c['target_years']}.")
+            fs = bsum.get("fuel_shock_years") or []
+            if fs:
+                ys = "-".join(str(y) for y in (fs if len(fs) < 3 else [fs[0], fs[-1]]))
+                lines.append(
+                    f"- **Most of that falls in the fuel-shock years:** {_m(bsum['difference_in_fuel_shock_years_musd'])} of it "
+                    f"falls in {ys} (Winter Storm Uri and the 2022 gas spike), when fuel costs passed through to "
+                    "customers depended on each utility's fuel mix and how it deferred and recovered the costs. "
+                    f"The other target years show {_m(bsum['difference_other_target_years_musd'])}, the cleaner read.")
+            lines.append("- Retail revenue includes fuel, rate design, weather and sales mix, so this is a "
+                         "directional check on customer benefit, not a measure of merger savings.")
 
     counts = dq["severity"].value_counts()
     lines += ["", "## Data quality", "",

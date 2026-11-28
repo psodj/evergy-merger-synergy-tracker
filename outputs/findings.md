@@ -53,19 +53,16 @@ The median ranges $883M-$1,307M across these scenarios. It beats the target in e
 | 2023 | $753M | $1,297M | $329M to $627M | - | - |
 | 2024 | $780M | $1,335M | $310M to $653M | - | - |
 
-## Fixed-asset harmonization
+## Did the savings move to capital?
 
-- **2017:** 6 plant functions where implied depreciation rates differ by more than 50 bps across the legacy utilities.
-  - Intangible: GMO / Evergy Missouri West 5.49% vs Westar / Evergy Kansas Central 17.64% (1,214 bps, $545M of plant)
-  - General: GMO / Evergy Missouri West 2.37% vs KCP&L / Evergy Metro 5.68% (330 bps, $960M of plant)
-  - Other production: KG&E / Evergy Kansas South 2.09% vs Westar / Evergy Kansas Central 4.24% (215 bps, $2,068M of plant)
-  - Distribution: Westar / Evergy Kansas Central 2.02% vs GMO / Evergy Missouri West 2.90% (88 bps, $6,141M of plant)
-- **2024:** 4 plant functions where implied depreciation rates differ by more than 50 bps across the legacy utilities.
-  - Intangible: GMO / Evergy Missouri West 1.66% vs Westar / Evergy Kansas Central 12.75% (1,109 bps, $1,568M of plant)
-  - General: GMO / Evergy Missouri West 2.69% vs Westar / Evergy Kansas Central 8.04% (535 bps, $1,434M of plant)
-  - Other production: KG&E / Evergy Kansas South 1.65% vs Westar / Evergy Kansas Central 3.65% (200 bps, $2,833M of plant)
-  - Steam production: Westar / Evergy Kansas Central 3.14% vs KG&E / Evergy Kansas South 5.02% (188 bps, $9,480M of plant)
-- These are composite ratios (depreciation expense / average plant), not approved depreciation rates. Gaps can reflect asset mix, asset age, fully depreciated plant or acquisition accounting as well as different approved lives. Treat them as items to investigate against each jurisdiction's depreciation study, not as proof of unfinished integration work.
+- Peer plant data not extracted yet (`python -m synergy peers`), so only Evergy's own trend is available.
+
+## Did customers see the benefit?
+
+- **Retail revenue per kWh:** 10.69¢ in 2016-17 vs. 10.97¢ in 2022; indexed to 2016-17, Evergy 103 vs. peer median 123, and 104 vs. 117 in 2024.
+- On the peers' price path, Evergy's retail customers would have paid $1,737M more over 2018-2022.
+- **Most of that falls in the fuel-shock years:** $1,403M of it falls in 2021-2022 (Winter Storm Uri and the 2022 gas spike), when fuel costs passed through to customers depended on each utility's fuel mix and how it deferred and recovered the costs. The other target years show $334M, the cleaner read.
+- Retail revenue includes fuel, rate design, weather and sales mix, so this is a directional check on customer benefit, not a measure of merger savings.
 
 ## Data quality
 

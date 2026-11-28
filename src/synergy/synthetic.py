@@ -127,10 +127,11 @@ def _revenue_rows(rng):
             cust = cust0 * 1.006 ** (y - 2012)
             rows.append({"report_year": y, "utility_id_ferc1": IDS[key], "utility_name_ferc1": _name(key, y),
                          "revenue_type": "sales_to_ultimate_consumers", "avg_customers_per_month": round(cust),
-                         "dollar_value": cust * 1300.0, "utility_type": "electric"})
+                         "dollar_value": cust * 1300.0 * 1.02 ** (y - 2012), "sales_mwh": cust * 12.5,
+                         "utility_type": "electric"})
             rows.append({"report_year": y, "utility_id_ferc1": IDS[key], "utility_name_ferc1": _name(key, y),
                          "revenue_type": "residential_sales", "avg_customers_per_month": round(cust * 0.86),
-                         "dollar_value": cust * 600.0, "utility_type": "electric"})
+                         "dollar_value": cust * 600.0, "sales_mwh": cust * 9.0, "utility_type": "electric"})
     return pd.DataFrame(rows)
 
 
@@ -146,7 +147,8 @@ def _plant_and_depr_rows(rng):
                 fn_end[label] = (start, end)
                 prows.append({"report_year": y, "utility_id_ferc1": IDS[key], "utility_name_ferc1": _name(key, y),
                               "ferc_account_label": label, "starting_balance": start * 1e6,
-                              "ending_balance": end * 1e6, "plant_status": "in_service", "utility_type": "electric"})
+                              "ending_balance": end * 1e6, "additions": (end - start) * 1e6 * rng.normal(1, 0.05),
+                              "plant_status": "in_service", "utility_type": "electric"})
                 r = rate + DEPR_RATE_OFFSET.get(key, 0.0) + rng.normal(0, 0.0005)
                 depr = r * (start + end) / 2
                 for lab, v in (("depreciation_expense", depr * 0.97),
@@ -160,6 +162,7 @@ def _plant_and_depr_rows(rng):
                               "ferc_account_label": label,
                               "starting_balance": sum(fn_end[k][0] for k in keys) * 1e6,
                               "ending_balance": sum(fn_end[k][1] for k in keys) * 1e6,
+                              "additions": sum(fn_end[k][1] - fn_end[k][0] for k in keys) * 1e6,
                               "plant_status": "in_service", "utility_type": "electric"})
     return pd.DataFrame(prows), pd.DataFrame(drows)
 
