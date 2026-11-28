@@ -57,7 +57,7 @@ The median ranges $883M-$1,307M across these scenarios. It beats the target in e
 
 - **Distribution, general and intangible plant additions, 2018-2022:** $3,640M actual vs. $3,900M if Evergy's additions per customer had grown like the peers' ($260M below the peer path).
 - Evergy did **not** add capital faster than its peers in the areas where capitalized overhead shows up, so there's no sign the O&M savings were relabeled as capital.
-- **Open question, transmission:** Evergy's transmission additions ran $1,188M above the peer path. That's mostly large regional (SPP) projects, which aren't a sign of shifted overhead, but transmission capital earns a return through formula rates, so a skeptic could ask. Savings stay above the target unless more than 39% of that extra transmission spending were relabeled O&M.
+- **Open question, transmission:** Evergy's transmission additions ran $1,188M above the peer path. Transmission spending is usually driven by large regional (SPP) projects rather than overhead, but transmission capital earns a return through formula rates, so a skeptic could ask. Savings stay above the target unless more than 39% of that extra transmission spending were relabeled O&M.
 
 ## Did customers see the benefit?
 

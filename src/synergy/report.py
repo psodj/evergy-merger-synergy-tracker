@@ -232,7 +232,7 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, dq, targets, settin
             cushion = o_sav - c["target_nfom_total"]
             lines.append(
                 f"- **Open question, transmission:** Evergy's transmission additions ran {_m(tex)} above the peer "
-                "path. That's mostly large regional (SPP) projects, which aren't a sign of shifted overhead, but "
+                "path. Transmission spending is usually driven by large regional (SPP) projects rather than overhead, but "
                 "transmission capital earns a return through formula rates, so a skeptic could ask. "
                 + (f"Savings stay above the target unless more than {cushion / tex:.0%} of that extra transmission "
                    "spending were relabeled O&M." if cushion > 0 else ""))
