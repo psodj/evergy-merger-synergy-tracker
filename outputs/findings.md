@@ -61,10 +61,13 @@ The median ranges $883M-$1,307M across these scenarios. It beats the target in e
 
 ## Did customers see the benefit?
 
-- **Retail revenue per kWh:** 10.69¢ in 2016-17 vs. 10.97¢ in 2022; indexed to 2016-17, Evergy 103 vs. peer median 123, and 104 vs. 117 in 2024.
-- On the peers' price path, Evergy's retail customers would have paid $1,737M more over 2018-2022.
-- **Most of that falls in the fuel-shock years:** $1,403M of it falls in 2021-2022 (Winter Storm Uri and the 2022 gas spike), when fuel costs passed through to customers depended on each utility's fuel mix and how it deferred and recovered the costs. The other target years show $334M, the cleaner read.
-- Retail revenue includes fuel, rate design, weather and sales mix, so this is a directional check on customer benefit, not a measure of merger savings.
+- **Non-fuel revenue per customer** (revenue minus fuel and purchased power, the part of the bill that covers everything else): indexed to 2016-17, Evergy 94 vs. peer median 121 in 2022, and 97 vs. 123 in 2024.
+- **Pre-merger fit (2012-2017):** Evergy tracked the peer median within 1.2 points on average (largest gap 2.3). The divergence starts at the merger.
+- **Dollar difference:** on the peers' path, Evergy's customers would have paid $3,240M more in non-fuel revenue over 2018-2022 ($5,610M through 2024).
+- **That's 3.1x the $1,038M O&M saving,** so it can't all be merger savings reaching customers. The rest likely reflects the base-rate freeze and peers raising rates for their own investment programs; this data can't split the two.
+- **Placebo test:** Evergy's gap ranks 1 of 11 (+76 cumulative index points vs. +71 for the closest peer). That margin is thin: at least one peer saw a similar divergence without merging, so Evergy's result is large but not unusual.
+- **All-in retail price per kWh** (including fuel) shows the same direction: 10.69¢ in 2016-17 vs. 10.97¢ in 2022 (103 vs. peer 123). Its dollar gap ($1,737M) is less reliable: $1,403M of it falls in the fuel-shock years.
+- **Bottom line:** Evergy's customers saw much smaller increases than peers' customers after the merger, consistent with the merger commitments (bill credits, rate freeze) and savings flowing into rates. The direction is clear; the size can't be attributed to the merger, and total revenue includes wholesale and transmission revenue.
 
 ## Data quality
 

@@ -44,13 +44,14 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
 
     # --- Peer comparison (fourth counterfactual), if the peer extract exists
     peer_data, pidx, pidx_rep, peer_out = None, None, None, None
-    peer_plant, peer_rev_kept, peer_cust = None, None, None
+    peer_plant, peer_rev_kept, peer_cust, peer_om_kept = None, None, None, None
     pf = paths.interim / "peers_om.parquet"
     if pf.exists() and settings.get("peers"):
         p_om = pd.read_parquet(pf)
         p_rev = pd.read_parquet(paths.interim / "peers_revenue.parquet")
         keep = lambda x: x[(x["report_year"] >= a["first_year"]) & (x["report_year"] <= last)]  # noqa: E731
-        peer_wide = om.om_wide(keep(p_om))
+        peer_om_kept = keep(p_om)
+        peer_wide = om.om_wide(peer_om_kept)
         peer_rev_kept = keep(p_rev)
         peer_cust = peers.peer_customers(peer_rev_kept)
         ppf = paths.interim / "peers_plant.parquet"
@@ -94,8 +95,7 @@ def run(paths: Paths, synthetic: bool = False) -> dict:
     cap_summary["has_peers"] = peer_plant is not None
 
     # --- Customer bills: did customers see the benefit? -------------------
-    bill_table, bill_summary = bills.analyze(d["revenue"], peer_rev_kept, settings)
-    bill_summary["has_peers"] = peer_rev_kept is not None
+    bill_table, bill_summary = bills.analyze(d["revenue"], d["om"], peer_rev_kept, peer_om_kept, settings)
 
     # --- Data quality -----------------------------------------------------
     dq = quality.run_all(wide, fa.plant_wide(d["plant"]), d["om"], fa.plant_long(d["plant"]),

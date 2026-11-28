@@ -112,10 +112,13 @@ A utility can lower O&M by capitalizing more labor and overhead. The test compar
 
 ### Did customers see the benefit?
 
-Retail revenue per kWh and per customer (schedule 300, sales to ultimate consumers), indexed to 2016–17 and
-compared with the peer median. Retail revenue includes fuel and purchased power, which swing with gas prices
-and depend on each utility's fuel mix and deferral practices, so the memo separates the fuel-shock years
-(2021–22) from the rest. It is a directional check, not a measure of merger savings.
+Primary measure: **non-fuel revenue per customer** = total electric operating revenue (schedule 300) minus fuel,
+purchased power, allowances and fuel-recovery entries (account 557, schedule 320), per retail customer. Fuel is
+passed through at cost, so removing it isolates the part of the bill covering O&M, depreciation, return and taxes.
+Secondary measure: all-in retail revenue per kWh. Both are indexed to 2016–17 and compared with the peer median,
+with the same pre-merger fit check and placebo test as the cost comparison. The dollar gap shows how much less
+Evergy's customers paid than on the peers' path; it also reflects the base-rate freeze and the peers' own rate
+increases, so it isn't a measure of merger savings.
 
 ### Removed: depreciation-rate comparison
 

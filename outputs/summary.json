@@ -116,22 +116,100 @@
     "has_peers": true
   },
   "bills": {
-    "cumulative_customer_difference_musd": 1737.3213214751067,
-    "evergy_cents_baseline": 10.688828425290568,
-    "evergy_cents_final_target_year": 10.96696545432047,
-    "evergy_index_final_target_year": 1.0260212829660367,
-    "peer_index_final_target_year": 1.233397496372497,
-    "evergy_index_latest": 1.0431269967847594,
-    "peer_index_latest": 1.1704413504648572,
-    "latest_year": 2024,
-    "post_years_customer_difference_musd": 1422.2025120907247,
+    "has_peers": true,
+    "nonfuel_gap_target_years_musd": 3239.8685684865786,
+    "nonfuel_gap_through_latest_musd": 5610.075960090893,
+    "retail_gap_target_years_musd": 1737.321321475107,
+    "retail_gap_fuel_shock_years_musd": 1403.038849793401,
     "fuel_shock_years": [
       2021,
       2022
     ],
-    "difference_in_fuel_shock_years_musd": 1403.0388497934,
-    "difference_other_target_years_musd": 334.28247168170674,
-    "has_peers": true
+    "evergy_cents_baseline": 10.688828425290568,
+    "evergy_cents_final_target_year": 10.96696545432047,
+    "latest_year": 2024,
+    "nonfuel_per_customer_evergy_index_final_target_year": 0.9407278305743862,
+    "nonfuel_per_customer_peer_index_final_target_year": 1.205568736310436,
+    "nonfuel_per_customer_evergy_index_latest": 0.9717052807705333,
+    "nonfuel_per_customer_peer_index_latest": 1.2324537673189195,
+    "cents_per_kwh_evergy_index_final_target_year": 1.0260212829660367,
+    "cents_per_kwh_peer_index_final_target_year": 1.233397496372497,
+    "cents_per_kwh_evergy_index_latest": 1.0431269967847594,
+    "cents_per_kwh_peer_index_latest": 1.1704413504648572,
+    "pre_fit_mean_abs_gap_pts": 1.197340563185571,
+    "pre_fit_max_abs_gap_pts": 2.2861285740085946,
+    "pre_fit_years": "2012-2017",
+    "placebo": [
+      {
+        "company": "evergy_total",
+        "is_evergy": true,
+        "cum_gap_pts": 76.10041776974211,
+        "rank": 1.0
+      },
+      {
+        "company": "oge",
+        "is_evergy": false,
+        "cum_gap_pts": 71.14728246518158,
+        "rank": 2.0
+      },
+      {
+        "company": "nsp_mn",
+        "is_evergy": false,
+        "cum_gap_pts": 41.111428033900346,
+        "rank": 3.0
+      },
+      {
+        "company": "ameren_mo",
+        "is_evergy": false,
+        "cum_gap_pts": 40.12906451591227,
+        "rank": 4.0
+      },
+      {
+        "company": "wpl",
+        "is_evergy": false,
+        "cum_gap_pts": 26.945892715536445,
+        "rank": 5.0
+      },
+      {
+        "company": "entergy_ar",
+        "is_evergy": false,
+        "cum_gap_pts": 16.72514821179397,
+        "rank": 6.0
+      },
+      {
+        "company": "swepco",
+        "is_evergy": false,
+        "cum_gap_pts": 3.0690876980086435,
+        "rank": 7.0
+      },
+      {
+        "company": "pso",
+        "is_evergy": false,
+        "cum_gap_pts": -16.120212154463044,
+        "rank": 8.0
+      },
+      {
+        "company": "midamerican",
+        "is_evergy": false,
+        "cum_gap_pts": -38.99756651726813,
+        "rank": 9.0
+      },
+      {
+        "company": "sps",
+        "is_evergy": false,
+        "cum_gap_pts": -52.42904117404936,
+        "rank": 10.0
+      },
+      {
+        "company": "ipl",
+        "is_evergy": false,
+        "cum_gap_pts": -60.405627179289276,
+        "rank": 11.0
+      }
+    ],
+    "placebo_rank": 1,
+    "placebo_n": 11,
+    "placebo_next_best_pts": 71.14728246518158
   },
   "data_quality_counts": {
     "info": 18,

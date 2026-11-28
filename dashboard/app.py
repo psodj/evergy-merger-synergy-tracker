@@ -258,18 +258,19 @@ with tabs[4]:
     else:
         bt = pd.read_csv(bf_)
         bs = meta.get("bills") or {}
-        st.caption("Question: did customers see the benefit? Compares Evergy's retail revenue per kWh and per "
-                   "customer with the same peers. Retail revenue includes fuel, which swings with gas prices, so "
-                   "treat this as a directional check.")
-        k1, k2, k3 = st.columns(3)
-        k1.metric("Retail revenue per kWh, 2016-17", f"{bs.get('evergy_cents_baseline', float('nan')):.2f}¢")
-        k2.metric(f"In {max(ty)}", f"{bs.get('evergy_cents_final_target_year', float('nan')):.2f}¢")
-        if bs.get("has_peers") and pd.notna(bs.get("cumulative_customer_difference_musd")):
-            v = bs["cumulative_customer_difference_musd"]
-            k3.metric(f"vs. peer price path, {min(ty)}-{max(ty)}", f"${abs(v):,.0f}M " + ("less" if v > 0 else "more"),
-                      help="What Evergy's retail customers paid compared with the peers' price trend")
-        metric = st.radio("Measure", ["cents_per_kwh", "revenue_per_customer"], horizontal=True,
-                          format_func={"cents_per_kwh": "Revenue per kWh", "revenue_per_customer": "Revenue per customer"}.get)
+        st.caption("Question: did customers see the benefit? Non-fuel revenue per customer is total electric "
+                   "revenue minus fuel and purchased power (which are passed through at cost), per retail "
+                   "customer: the part of the bill that covers O&M, depreciation, return and taxes.")
+        if bs.get("has_peers") and bs.get("placebo_rank"):
+            k1, k2, k3 = st.columns(3)
+            g = bs["nonfuel_gap_target_years_musd"]
+            k1.metric(f"Less than peer path, {min(ty)}-{max(ty)}", f"${g:,.0f}M",
+                      help="Non-fuel revenue Evergy's customers paid vs. the peers' trend")
+            k2.metric(f"Pre-merger fit ({bs['pre_fit_years']})", f"{bs['pre_fit_mean_abs_gap_pts']:.1f} pts avg gap")
+            k3.metric("Placebo rank", f"{bs['placebo_rank']} of {bs['placebo_n']}")
+        metric = st.radio("Measure", ["nonfuel_per_customer", "cents_per_kwh"], horizontal=True,
+                          format_func={"nonfuel_per_customer": "Non-fuel revenue per customer",
+                                       "cents_per_kwh": "All-in retail price per kWh"}.get)
         fig = go.Figure()
         if bt[f"peer_{metric}_index"].notna().any():
             fig.add_scatter(x=bt["report_year"], y=bt[f"peer_{metric}_index"] * 100, name="Peer median (no merger)",
@@ -277,11 +278,24 @@ with tabs[4]:
         fig.add_scatter(x=bt["report_year"], y=bt[f"evergy_{metric}_index"] * 100, name="Evergy",
                         mode="lines+markers", line=dict(color=BLUE, width=2), hovertemplate="%{y:.0f}")
         fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
-        st.plotly_chart(layout(fig, "Retail prices: Evergy vs. utilities that didn't merge",
-                               "Index, 2016-17 average = 100"), width="stretch")
+        st.plotly_chart(layout(fig, "Evergy vs. utilities that didn't merge", "Index, 2016-17 average = 100"),
+                        width="stretch")
         st.caption("Each utility is indexed to its own 2016-17 average. Below the peer line = Evergy's customers "
-                   "saw smaller increases. The merger included bill credits and a five-year base-rate freeze; fuel "
-                   "costs, weather and sales mix also move these numbers.")
+                   "saw smaller increases. The all-in price includes fuel, which swings with gas prices (2021-22). "
+                   "The merger included bill credits and a five-year base-rate freeze; peers' rates also reflect "
+                   "their own investment programs.")
+        if bs.get("placebo"):
+            pl = pd.DataFrame(bs["placebo"]).sort_values("cum_gap_pts")
+            pl["label"] = pl["company"].map({**{k: v["label"] for k, v in settings.get("peers", {}).items()},
+                                             "evergy_total": "Evergy (merged)"})
+            fig = go.Figure(go.Bar(x=pl["cum_gap_pts"], y=pl["label"], orientation="h",
+                                   marker_color=[BLUE if e else GRAY for e in pl["is_evergy"]],
+                                   text=[f"{v:+.0f}" for v in pl["cum_gap_pts"]], textposition="outside",
+                                   hovertemplate="%{y}: %{x:+.0f} pts<extra></extra>"))
+            fig = layout(fig, "Placebo test: is Evergy's divergence unusual?", ytitle="")
+            fig.update_layout(hovermode="closest", height=420,
+                              xaxis_title=f"Cumulative {min(ty)}-{max(ty)} gap below peers, index points")
+            st.plotly_chart(fig, width="stretch")
         with st.expander("Data"):
             st.dataframe(bt.style.format(precision=2, na_rep="-"), width="stretch", hide_index=True)
 

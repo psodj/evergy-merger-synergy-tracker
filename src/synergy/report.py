@@ -240,28 +240,54 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, dq, targets, settin
     bsum = meta.get("bills") or {}
     if bsum:
         lines += ["", "## Did customers see the benefit?", ""]
-        lines.append(
-            f"- **Retail revenue per kWh:** {bsum['evergy_cents_baseline']:.2f}¢ in 2016-17 vs. "
-            f"{bsum['evergy_cents_final_target_year']:.2f}¢ in {max(ty)}"
-            + (f"; indexed to 2016-17, Evergy {bsum['evergy_index_final_target_year'] * 100:.0f} vs. peer median "
-               f"{bsum['peer_index_final_target_year'] * 100:.0f}, and {bsum['evergy_index_latest'] * 100:.0f} vs. "
-               f"{bsum['peer_index_latest'] * 100:.0f} in {bsum['latest_year']}."
-               if bsum.get("has_peers") and pd.notna(bsum.get("peer_index_final_target_year")) else "."))
-        d_ = bsum.get("cumulative_customer_difference_musd")
-        if bsum.get("has_peers") and d_ is not None and pd.notna(d_):
+        if bsum.get("has_peers") and pd.notna(bsum.get("nonfuel_per_customer_peer_index_final_target_year")):
+            e22 = bsum["nonfuel_per_customer_evergy_index_final_target_year"] * 100
+            p22 = bsum["nonfuel_per_customer_peer_index_final_target_year"] * 100
+            eL = bsum["nonfuel_per_customer_evergy_index_latest"] * 100
+            pL = bsum["nonfuel_per_customer_peer_index_latest"] * 100
             lines.append(
-                f"- On the peers' price path, Evergy's retail customers would have paid {_m(abs(d_))} "
-                + ("more" if d_ > 0 else "less") + f" over {c['target_years']}.")
-            fs = bsum.get("fuel_shock_years") or []
-            if fs:
-                ys = "-".join(str(y) for y in (fs if len(fs) < 3 else [fs[0], fs[-1]]))
+                f"- **Non-fuel revenue per customer** (revenue minus fuel and purchased power, the part of the "
+                f"bill that covers everything else): indexed to 2016-17, Evergy {e22:.0f} vs. peer median "
+                f"{p22:.0f} in {max(ty)}, and {eL:.0f} vs. {pL:.0f} in {bsum['latest_year']}.")
+            lines.append(
+                f"- **Pre-merger fit ({bsum['pre_fit_years']}):** Evergy tracked the peer median within "
+                f"{bsum['pre_fit_mean_abs_gap_pts']:.1f} points on average (largest gap "
+                f"{bsum['pre_fit_max_abs_gap_pts']:.1f}). The divergence starts at the merger.")
+            g = bsum["nonfuel_gap_target_years_musd"]
+            lines.append(
+                f"- **Dollar difference:** on the peers' path, Evergy's customers would have paid {_m(abs(g))} "
+                + ("more" if g > 0 else "less") + f" in non-fuel revenue over {c['target_years']} "
+                f"({_m(abs(bsum['nonfuel_gap_through_latest_musd']))} through {bsum['latest_year']}).")
+            if g > 0 and c["implied_mid_total"]:
                 lines.append(
-                    f"- **Most of that falls in the fuel-shock years:** {_m(bsum['difference_in_fuel_shock_years_musd'])} of it "
-                    f"falls in {ys} (Winter Storm Uri and the 2022 gas spike), when fuel costs passed through to "
-                    "customers depended on each utility's fuel mix and how it deferred and recovered the costs. "
-                    f"The other target years show {_m(bsum['difference_other_target_years_musd'])}, the cleaner read.")
-            lines.append("- Retail revenue includes fuel, rate design, weather and sales mix, so this is a "
-                         "directional check on customer benefit, not a measure of merger savings.")
+                    f"- **That's {g / c['implied_mid_total']:.1f}x the {_m(c['implied_mid_total'])} O&M saving,** so "
+                    "it can't all be merger savings reaching customers. The rest likely reflects the base-rate freeze and "
+                    "peers raising rates for their own investment programs; this data can't split the two.")
+            if bsum.get("placebo_rank"):
+                evp = [r["cum_gap_pts"] for r in bsum["placebo"] if r["is_evergy"]][0]
+                nxt = bsum["placebo_next_best_pts"]
+                close = evp > 0 and nxt >= 0.8 * evp
+                lines.append(
+                    f"- **Placebo test:** Evergy's gap ranks {bsum['placebo_rank']} of {bsum['placebo_n']} "
+                    f"({evp:+.0f} cumulative index points vs. {nxt:+.0f} for the closest peer). "
+                    + ("That margin is thin: at least one peer saw a similar divergence without merging, so "
+                       "Evergy's result is large but not unusual." if close else
+                       "Evergy stands well outside the peers' range." if bsum["placebo_rank"] == 1 else ""))
+            rg = bsum["retail_gap_target_years_musd"]
+            lines.append(
+                f"- **All-in retail price per kWh** (including fuel) shows the same direction: "
+                f"{bsum['evergy_cents_baseline']:.2f}¢ in 2016-17 vs. {bsum['evergy_cents_final_target_year']:.2f}¢ "
+                f"in {max(ty)} ({bsum['cents_per_kwh_evergy_index_final_target_year'] * 100:.0f} vs. peer "
+                f"{bsum['cents_per_kwh_peer_index_final_target_year'] * 100:.0f}). Its dollar gap ({_m(abs(rg))}) "
+                f"is less reliable: {_m(abs(bsum['retail_gap_fuel_shock_years_musd']))} of it falls in the "
+                "fuel-shock years.")
+            lines.append(
+                "- **Bottom line:** Evergy's customers saw much smaller increases than peers' customers after the "
+                "merger, consistent with the merger commitments (bill credits, rate freeze) and savings flowing into "
+                "rates. The direction is clear; the size can't be attributed to the merger, and total revenue "
+                "includes wholesale and transmission revenue.")
+        else:
+            lines.append("- Peer data not available, so only Evergy's own trend is shown.")
 
     counts = dq["severity"].value_counts()
     lines += ["", "## Data quality", "",

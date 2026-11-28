@@ -67,15 +67,18 @@ What the data-integrity checks caught:
   change in the 2025 form structure is unresolved; every failure is listed in
   `outputs/data_quality_excluded_years.csv`.
 
-### Two follow-up checks
+### Two follow-up checks (vs. the same peers)
 
-- **Did the savings move to capital?** If Evergy capitalized more labor and overhead after the merger, O&M
-  would fall while plant additions rise faster than peers'. The Capital shift tab compares distribution,
-  general and intangible plant additions per customer against the same 10 peers.
-- **Did customers see the benefit?** The Customer bills tab compares retail revenue per kWh and per customer
-  with the peers. Evergy's retail price rose 3% from 2016–17 to 2022 vs. 23% for the peer median, but most of
-  that gap falls in 2021–22, when fuel costs from Winter Storm Uri and the gas spike dominated, so it's a
-  directional check only.
+- **Did the savings move to capital? No sign of it.** Evergy's distribution, general and intangible plant
+  additions (where capitalized overhead and labor show up) were $260M *below* the peer path over 2018–22.
+  Transmission additions ran $1.19B above it, which is usually driven by regional projects; savings stay above
+  target unless more than 39% of that were relabeled O&M.
+- **Did customers see the benefit? Directionally, yes.** Non-fuel revenue per customer (revenue minus fuel
+  and purchased power) tracked the peers within ~1 point a year from 2012 to 2017, then fell well behind: by
+  2022, Evergy 94 vs. peer median 121 (2016–17 = 100). The direction is clear, but the size ($3.2B over
+  2018–22, about 3x the O&M saving) can't be attributed to the merger: it also reflects the base-rate freeze
+  and peers raising rates for new investment. In a placebo test, OG&E saw almost as large a divergence
+  without merging.
 
 Full memo: [`outputs/findings.md`](outputs/findings.md).
 

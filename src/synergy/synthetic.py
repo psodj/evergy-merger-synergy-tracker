@@ -130,6 +130,10 @@ def _revenue_rows(rng):
                          "dollar_value": cust * 1300.0 * 1.02 ** (y - 2012), "sales_mwh": cust * 12.5,
                          "utility_type": "electric"})
             rows.append({"report_year": y, "utility_id_ferc1": IDS[key], "utility_name_ferc1": _name(key, y),
+                         "revenue_type": "electric_operating_revenues", "avg_customers_per_month": None,
+                         "dollar_value": cust * 1450.0 * 1.02 ** (y - 2012), "sales_mwh": None,
+                         "utility_type": "electric"})
+            rows.append({"report_year": y, "utility_id_ferc1": IDS[key], "utility_name_ferc1": _name(key, y),
                          "revenue_type": "residential_sales", "avg_customers_per_month": round(cust * 0.86),
                          "dollar_value": cust * 600.0, "sales_mwh": cust * 9.0, "utility_type": "electric"})
     return pd.DataFrame(rows)

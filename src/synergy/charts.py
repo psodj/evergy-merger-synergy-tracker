@@ -193,19 +193,19 @@ def capital_chart(cap, settings, path, synthetic):
 
 
 def bills_chart(bt, settings, path, synthetic):
-    d = bt.dropna(subset=["evergy_cents_per_kwh_index"]).sort_values("report_year")
+    d = bt.dropna(subset=["evergy_nonfuel_per_customer_index"]).sort_values("report_year")
     close = max(settings["analysis"]["baseline_years"])
     fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
-    if d["peer_cents_per_kwh_index"].notna().any():
-        ax.plot(d["report_year"], d["peer_cents_per_kwh_index"] * 100, color=TARGET, linewidth=2,
+    if d["peer_nonfuel_per_customer_index"].notna().any():
+        ax.plot(d["report_year"], d["peer_nonfuel_per_customer_index"] * 100, color=TARGET, linewidth=2,
                 linestyle="--", label="Peer median (no merger)")
-    ax.plot(d["report_year"], d["evergy_cents_per_kwh_index"] * 100, color=BLUE, linewidth=2, marker="o",
+    ax.plot(d["report_year"], d["evergy_nonfuel_per_customer_index"] * 100, color=BLUE, linewidth=2, marker="o",
             markersize=5, label="Evergy")
     ax.axvline(close + 0.5, color=INK2, linewidth=0.8, linestyle=":")
     ax.text(close + 0.6, ax.get_ylim()[1], "merger closes", fontsize=8, color=INK2, va="top")
-    ax.set_ylabel("Retail revenue per kWh, 2016-17 = 100", color=INK2, fontsize=9)
+    ax.set_ylabel("Non-fuel revenue per customer, 2016-17 = 100", color=INK2, fontsize=9)
     _style(ax, "Did customers see the benefit?",
-           "Retail revenue per kWh (includes fuel), each utility indexed to its own 2016-17 average.")
+           "Electric revenue minus fuel and purchased power, per retail customer, indexed to 2016-17.")
     ax.legend(frameon=False, fontsize=8, loc="best", labelcolor=INK)
     ax.set_xticks(d["report_year"])
     ax.tick_params(axis="x", rotation=45)
