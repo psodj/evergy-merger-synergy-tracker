@@ -70,7 +70,7 @@ def test_demo_outputs_are_marked_synthetic(demo):
     p, meta = demo
     assert meta["synthetic"] is True
     assert json.loads((p.output_dir / "summary.json").read_text())["synthetic"] is True
-    assert (p.output_dir / "findings.md").read_text().startswith("> **SYNTHETIC TEST DATA")
+    assert (p.output_dir / "findings.md").read_text().startswith("> **FAKE TEST DATA")
     for chart in ("target_vs_implied.png", "savings_by_function.png", "nfom_actual_vs_counterfactual.png"):
         assert (p.output_dir / "charts" / chart).exists()
 

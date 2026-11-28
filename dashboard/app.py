@@ -49,10 +49,10 @@ def load(folder: str, view: str):
 
 options = [p for p in (REAL, SYN) if (p / "summary.json").exists()]
 if not options:
-    st.error("No outputs found. Run `make all` (real data) or `make demo` (synthetic test data).")
+    st.error("No results yet. Run `make all` for the real data or `make demo` for fake test data.")
     st.stop()
 choice = st.sidebar.radio("Data", options, format_func=lambda p: "Real (PUDL FERC Form 1)"
-                          if p == REAL else "SYNTHETIC test data")
+                          if p == REAL else "Fake test data")
 view = st.sidebar.radio("O&M view", ["adjusted", "reported"], format_func=lambda v: {
     "adjusted": "Adjusted (pass-throughs removed)", "reported": "As reported"}[v])
 d = load(str(choice), view)
@@ -65,10 +65,10 @@ short = {k: v["short"] for k, v in settings["utilities"].items()}
 ty = settings["analysis"]["target_years"]
 
 st.title("Evergy merger synergy tracker")
-st.caption("Did the 2018 Westar Energy + Great Plains Energy merger deliver its promised savings? "
-           "Public FERC Form 1 filings vs. public merger targets.")
+st.caption("Did the 2018 Westar and Great Plains merger actually deliver the savings it promised? "
+           "I checked public FERC Form 1 filings against the public targets.")
 if meta["synthetic"]:
-    st.error("SYNTHETIC TEST DATA. These numbers are generated to test the code and say nothing "
+    st.error("FAKE TEST DATA. These numbers are made up to test the code and don't say anything "
              "about Evergy. Run `make all` to load the real FERC data.", icon="⚠️")
 
 tabs = st.tabs(["Summary", "Synergy tracker", "Peer comparison", "Capital shift", "Customer bills",
@@ -85,9 +85,8 @@ with tabs[0]:
               f"{c['final_year_implied_mid'] - c['final_year_target']:+,.0f}M vs target")
     k4.metric("Data-quality flags", f"{sum(meta['data_quality_counts'].values())}",
               f"{meta['data_quality_counts'].get('error', 0)} errors", delta_color="off")
-    st.caption(f"Implied range across the counterfactual methods: ${c['implied_low_total']:,.0f}M "
-               f"to ${c['implied_high_total']:,.0f}M. PUDL release `{meta['pudl_release']}`, "
-               f"generated {meta['generated']}.")
+    st.caption(f"Range across the four methods: ${c['implied_low_total']:,.0f}M to "
+               f"${c['implied_high_total']:,.0f}M. PUDL release `{meta['pudl_release']}`, built {meta['generated']}.")
     findings = (choice / "findings.md").read_text()
     with st.expander("Full findings memo", expanded=False):
         st.markdown(findings)
@@ -111,9 +110,9 @@ with tabs[1]:
     fig = layout(fig, "Did Evergy deliver the merger savings it promised?", "$ millions saved per year")
     fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.05, hovermode="x unified")
     st.plotly_chart(fig, width="stretch")
-    st.caption("Gray = savings promised to regulators. Blue = savings estimated from FERC filings "
-               "(median of the methods); the thin line on each blue bar spans the low and high estimates. "
-               "Blue taller than gray = promise beaten.")
+    st.caption("Gray is what they promised regulators. Blue is what the FERC filings show (the middle of the "
+               "four methods). The thin line on each blue bar goes from the low estimate to the high one. "
+               "If blue is taller than gray, they beat the promise.")
 
     fig2 = go.Figure()
     fig2.add_scatter(x=by["report_year"], y=by["cpi_flat"], name="No-merger path (CPI)",
@@ -127,10 +126,11 @@ with tabs[1]:
                "implied_low", "implied_mid", "implied_high", "target_nfom", "variance_mid_vs_target",
                "nfom_per_customer_usd"]]
     st.dataframe(show.style.format(precision=1, na_rep="-"), width="stretch", hide_index=True)
-    st.caption("Counterfactuals: **cpi_flat** = 2016-17 baseline grown with CPI-U; **cpi_per_customer** = "
-               "baseline cost per customer x actual customers x CPI; **pre_trend** = linear trend of "
-               "pre-merger NFOM; **peer_index** = baseline cost per customer x the median cost-per-customer "
-               "trend of utilities that didn't merge x actual customers. Implied savings = counterfactual - actual.")
+    st.caption("The four no-merger estimates: **cpi_flat** is the 2016-17 baseline grown with inflation. "
+               "**cpi_per_customer** is the baseline cost per customer x actual customers x inflation. "
+               "**pre_trend** is a straight line through the pre-merger years. **peer_index** is the baseline "
+               "cost per customer x the cost trend of utilities that didn't merge x actual customers. "
+               "Savings = estimate minus actual.")
 
     sens_file = choice / "exclusion_sensitivity.csv"
     if sens_file.exists():
@@ -139,10 +139,10 @@ with tabs[1]:
             st.dataframe(sens[["scenario", "implied_low", "implied_mid", "implied_high", "mid_beats_target"]]
                          .style.format({"implied_low": "${:,.0f}M", "implied_mid": "${:,.0f}M",
                                         "implied_high": "${:,.0f}M"}), width="stretch", hide_index=True)
-            st.caption(f"Cumulative {min(ty)}-{max(ty)} implied savings (adjusted view) under alternative "
-                       "exclusion sets. Putting accounts back mostly raises the estimate.")
-    st.caption("A top-down estimate: these are cost reductions consistent with the merger plan, "
-               "not proof the merger caused all of them.")
+            st.caption(f"Total {min(ty)}-{max(ty)} savings if you put the excluded accounts back. Most of them "
+                       "raise the estimate when you put them back.")
+    st.caption("This is a top-down estimate. The cost cuts line up with the merger plan, but it doesn't "
+               "prove the merger caused all of them.")
 
     bp = d["by_parent"]
     cols = [c for c in bp.columns if c.startswith("implied_")]
@@ -157,7 +157,7 @@ with tabs[1]:
 with tabs[2]:
     pi_file, pl_file = choice / "peer_index.csv", choice / "peer_placebo.csv"
     if not pi_file.exists():
-        st.info("No peer data yet. In your Codespace run `python -m synergy peers`, then `python -m synergy run`.")
+        st.info("No peer data yet. Run `python -m synergy peers` and then `python -m synergy run`.")
     else:
         pi = pd.read_csv(pi_file).dropna(subset=["evergy_index"])
         pm = meta.get("peers") or {}
@@ -183,9 +183,9 @@ with tabs[2]:
         fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
         st.plotly_chart(layout(fig, "Cost per customer: Evergy vs. utilities that didn't merge",
                                "Index, 2016-17 average = 100"), width="stretch")
-        st.caption("Non-fuel O&M per retail customer (adjusted view). Each utility is indexed to its own "
-                   "2016-17 average, so the chart compares trends, not cost levels. Before the merger, the "
-                   "lines should move together; after it, the gap is the peer-based saving.")
+        st.caption("Non-fuel O&M per retail customer (adjusted view). Each utility starts at 100 in 2016-17, "
+                   "so this compares trends and not cost levels. The lines should move together before the "
+                   "merger. After it, the gap is the savings compared to peers.")
         if pl_file.exists():
             pl = pd.read_csv(pl_file).dropna(subset=["implied_pct_of_baseline"]).sort_values("implied_pct_of_baseline")
             fig = go.Figure(go.Bar(
@@ -197,14 +197,14 @@ with tabs[2]:
             fig.update_layout(hovermode="closest", height=420,
                               xaxis_title=f"Cumulative {min(ty)}-{max(ty)} savings vs. peer path, % of 2016-17 annual cost")
             st.plotly_chart(fig, width="stretch")
-            st.caption("Each peer is treated as if it had merged and measured against the other peers. If "
-                       "Evergy's bar is far beyond every gray bar, its cost drop is unlikely to be ordinary "
-                       "utility-to-utility variation.")
+            st.caption("I treated each peer as if it had merged and measured it against the other peers. If "
+                       "Evergy's bar is way past every gray bar, its cost drop probably isn't just normal "
+                       "differences between utilities.")
         pp = choice / "peer_panel.csv"
         if pp.exists():
             with st.expander("Peer data"):
                 st.dataframe(pd.read_csv(pp), width="stretch", hide_index=True)
-                st.caption("Peer list and selection rules: config/settings.yaml (peers).")
+                st.caption("The peer list and how I picked them are in config/settings.yaml.")
 
 # --------------------------------------------------------- Capital shift
 with tabs[3]:
@@ -215,9 +215,9 @@ with tabs[3]:
         cap = pd.read_csv(cf_)
         cs = meta.get("capital") or {}
         g = cs.get("delivery_support") or {}
-        st.caption("Question: did Evergy's O&M fall partly because it capitalized more work (labor and overheads "
-                   "charged to construction instead of expense)? If so, its plant additions would grow faster "
-                   "than its peers'.")
+        st.caption("Did Evergy's O&M go down partly because it capitalized more work, meaning labor and "
+                   "overhead charged to construction instead of expense? If it did, its plant additions would "
+                   "grow faster than the peers'.")
         k1, k2, k3 = st.columns(3)
         k1.metric(f"Additions, {min(ty)}-{max(ty)}", f"${g.get('cumulative_actual_musd', float('nan')):,.0f}M",
                   help="Distribution + general + intangible plant")
@@ -228,7 +228,7 @@ with tabs[3]:
                       (f"{ex / meta['cumulative']['implied_mid_total']:.0%} of the O&M saving" if ex > 0
                        else "no sign of a shift to capital"), delta_color="off")
         else:
-            st.info("Peer plant data not extracted yet. In your Codespace run `python -m synergy peers`, then "
+            st.info("The peer plant data hasn't been pulled yet. Run `python -m synergy peers`, then "
                     "`python -m synergy run`.")
         grp = st.radio("Plant group", ["delivery_support", "transmission", "production", "total"], horizontal=True,
                        format_func=lambda x: cap.loc[cap["group"] == x, "label"].iloc[0])
@@ -243,10 +243,10 @@ with tabs[3]:
         b_ = settings.get("capital", {}).get("baseline_years", [2014, 2017])
         st.plotly_chart(layout(fig, "Plant additions per customer", f"Index, {min(b_)}-{max(b_)} average = 100"),
                         width="stretch")
-        st.caption("Distribution, general and intangible plant is the test group: that's where capitalized "
-                   "overhead and labor show up. Production and transmission additions are driven by large "
-                   "projects, so they're shown for reference only. Excess additions are an upper bound on shifted "
-                   "cost, since capital growth also reflects grid investment unrelated to the merger.")
+        st.caption("I focus on distribution, general and intangible plant since that's where capitalized labor "
+                   "and overhead show up. Production and transmission are driven by big projects, so they're just "
+                   "for reference. Any excess is the most that could have shifted, since capital also grows for "
+                   "reasons that have nothing to do with the merger.")
         with st.expander("Data"):
             st.dataframe(d_.drop(columns=["group"]).style.format(precision=2, na_rep="-"), width="stretch",
                          hide_index=True)
@@ -259,9 +259,9 @@ with tabs[4]:
     else:
         bt = pd.read_csv(bf_)
         bs = meta.get("bills") or {}
-        st.caption("Question: did customers see the benefit? Non-fuel revenue per customer is total electric "
-                   "revenue minus fuel and purchased power (which are passed through at cost), per retail "
-                   "customer: the part of the bill that covers O&M, depreciation, return and taxes.")
+        st.caption("Did customers see the benefit? Non-fuel revenue per customer is total electric revenue "
+                   "minus fuel and purchased power, which get passed through at cost. It's the part of the bill "
+                   "that pays for O&M, depreciation, return and taxes.")
         if bs.get("has_peers") and bs.get("placebo_rank"):
             k1, k2, k3 = st.columns(3)
             g = bs["nonfuel_gap_target_years_musd"]
@@ -281,10 +281,10 @@ with tabs[4]:
         fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
         st.plotly_chart(layout(fig, "Evergy vs. utilities that didn't merge", "Index, 2016-17 average = 100"),
                         width="stretch")
-        st.caption("Each utility is indexed to its own 2016-17 average. Below the peer line = Evergy's customers "
-                   "saw smaller increases. The all-in price includes fuel, which swings with gas prices (2021-22). "
-                   "The merger included bill credits and a five-year base-rate freeze; peers' rates also reflect "
-                   "their own investment programs.")
+        st.caption("Each utility starts at 100 in 2016-17. If Evergy is below the peer line, its customers saw "
+                   "smaller increases. The all-in price includes fuel, which jumped with gas prices in 2021-22. "
+                   "The merger came with bill credits and a five-year rate freeze, and the peers' rates also "
+                   "went up for their own investments.")
         if bs.get("placebo"):
             pl = pd.DataFrame(bs["placebo"]).sort_values("cum_gap_pts")
             pl["label"] = pl["company"].map({**{k: v["label"] for k, v in settings.get("peers", {}).items()},
@@ -317,8 +317,8 @@ with tabs[5]:
     fig.update_layout(xaxis_title="$ millions vs CPI-adjusted 2016-17 baseline (blue = saving, red = growth)",
                       hovermode="closest")
     st.plotly_chart(fig, width="stretch")
-    st.caption("Production (non-fuel) is the noisiest line: plant retirements announced in 2017 were "
-               "outside the merger plan, so read savings there as an upper bound.")
+    st.caption("Production is the least reliable line. Some plants retired in 2017 weren't part of the "
+               "merger plan, so treat the production savings as an upper bound.")
 
 # ---------------------------------------------------------- Data quality
 with tabs[6]:
@@ -331,9 +331,9 @@ with tabs[6]:
         with st.expander("Why years after the analysis window are excluded"):
             st.dataframe(pd.read_csv(late_file).assign(company=lambda x: x["company"].map(short)),
                          width="stretch", hide_index=True)
-    st.caption("Checks: duplicate keys, missing filing years, missing line items, totals that don't "
-               "equal their parts, negative values, and year-over-year swings above "
-               f"{settings['analysis']['yoy_flag_threshold']:.0%}.")
+    st.caption("What it checks: duplicates, missing years, missing line items, totals that don't add up, "
+               "negative values, and swings bigger than "
+               f"{settings['analysis']['yoy_flag_threshold']:.0%} in a year.")
 
 # -------------------------------------------------------------- RAID log
 with tabs[7]:
@@ -341,8 +341,8 @@ with tabs[7]:
     types = st.multiselect("Type", sorted(raid["type"].unique()), default=sorted(raid["type"].unique()))
     st.dataframe(raid[raid["type"].isin(types)], width="stretch", hide_index=True,
                  column_config={"source_url": st.column_config.LinkColumn("source")})
-    st.caption("Rebuilt from Evergy's public integration updates to the Missouri PSC and other filings. "
-               "'Fact' rows restate the filing; owner roles are illustrative, not named people.")
+    st.caption("I rebuilt this from Evergy's public integration updates to the Missouri PSC and other filings. "
+               "'Fact' rows come straight from the filing. Owners are example roles, not real people.")
 
 # --------------------------------------------------------------- Sources
 with tabs[8]:
