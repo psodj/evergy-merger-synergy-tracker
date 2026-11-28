@@ -223,9 +223,10 @@ with tabs[3]:
                   help="Distribution + general + intangible plant")
         if cs.get("has_peers") and pd.notna(g.get("cumulative_peer_path_musd")):
             k2.metric("On the peers' growth path", f"${g['cumulative_peer_path_musd']:,.0f}M")
-            k3.metric("Excess vs. peer path", f"${g['cumulative_excess_musd']:,.0f}M",
-                      f"{g['cumulative_excess_musd'] / meta['cumulative']['implied_mid_total']:.0%} of the O&M saving"
-                      if meta["cumulative"]["implied_mid_total"] else None, delta_color="off")
+            ex = g["cumulative_excess_musd"]
+            k3.metric("vs. peer path", f"${abs(ex):,.0f}M " + ("above" if ex > 0 else "below"),
+                      (f"{ex / meta['cumulative']['implied_mid_total']:.0%} of the O&M saving" if ex > 0
+                       else "no sign of a shift to capital"), delta_color="off")
         else:
             st.info("Peer plant data not extracted yet. In your Codespace run `python -m synergy peers`, then "
                     "`python -m synergy run`.")

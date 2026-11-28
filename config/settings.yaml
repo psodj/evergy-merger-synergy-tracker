@@ -138,7 +138,7 @@ analysis:
 
 # Inflation escalator for the "no-merger" counterfactual.
 # CPI-U, U.S. city average, all items, annual average (BLS series CUUR0000SA0).
-# Verify against https://data.bls.gov/timeseries/CUUR0000SA0 before publishing.
+# Verified Nov 2026 against BLS annual averages (https://data.bls.gov/timeseries/CUUR0000SA0).
 # Years after the last value are extended at `cpi_extension_rate`.
 cpi_u:
   2012: 229.594
