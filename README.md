@@ -46,13 +46,8 @@ swings (see [methodology](docs/methodology.md)). Those are judgment calls, so he
 | 926 pensions & benefits kept in | $729M | $1,086M | $1,503M |
 
 The median beats the target in every scenario tested (full table: `outputs/exclusion_sensitivity.csv`). Most
-exclusions *lower* the estimate. Two raise it: **account 557** (+$155M) and **account 565 alone** (+$113M).
-Those are the calls to scrutinize. Account 557 is excluded because several peers book fuel-recovery adjustments
-there (Southwestern Public Service's non-fuel production cost went *negative* with it included), and the peer
-comparison only works if Evergy and the peers use the same definition. At Evergy, 557 swung from −$46M
-(KCP&L, 2016) to +$20–32M a year in 2018–2020, then about $3M a year from 2021; that pattern fits
-fuel-recovery activity but isn't confirmed. With 557 kept in, the placebo test is distorted by that negative SPS
-data and Evergy ranks 2nd of 11.
+exclusions *lower* the estimate. Two raise it: **account 557** (+$155M), now confirmed as fuel-recovery
+accounting, and **account 565 alone** (+$113M), the remaining judgment call. Account 557 is excluded because it holds fuel-recovery entries, confirmed on FERC Form 1 page 232 (regulatory assets): KCP&L deferred $47.2M under its Missouri fuel clause in 2016 (its 557 that year: −$46M) and wrote $30.7M back to 557 in 2019; GMO wrote fuel and steam adjustments off to 557 in 2019–20; and Southwestern Public Service, a peer, wrote $310.4M of deferred fuel off to 557 in 2021 (its non-fuel production cost goes *negative* with 557 included). Run `python -m synergy regassets` to reproduce. With 557 kept in, the placebo test is distorted by the SPS data and Evergy ranks 2nd of 11.
 
 What the data-integrity checks caught:
 

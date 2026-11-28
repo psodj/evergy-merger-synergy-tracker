@@ -25,7 +25,7 @@ from .config import Paths, load_settings
 from .fetch import download
 
 TABLE = "out_ferc1__yearly_other_regulatory_assets_sched232"
-FUEL_PATTERN = r"fuel|purchased power|energy cost|ecr|fac\b|fuel adjust|uri|winter storm"
+FUEL_PATTERN = r"fuel|purchased power|energy cost|\becr\b|\bfac\b|\buri\b|winter storm"
 
 
 def _find(cols, *keys):
