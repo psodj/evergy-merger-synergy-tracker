@@ -1,6 +1,6 @@
 {
   "synthetic": false,
-  "generated": "2026-11-27",
+  "generated": "2026-11-28",
   "pudl_release": "stable",
   "years": [
     2012,
@@ -29,9 +29,9 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 741.1421653540075,
-    "implied_mid_total": 1038.181525741741,
-    "implied_high_total": 1354.4486959829292,
+    "implied_low_total": 741.1421653540169,
+    "implied_mid_total": 1038.1815257417422,
+    "implied_high_total": 1354.4486959829296,
     "final_year": 2022,
     "final_year_target": 146.3,
     "final_year_implied_mid": 362.3796008232972
@@ -48,12 +48,12 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 799.7206893893706,
-    "implied_mid_total": 1258.5000488916698,
-    "implied_high_total": 1547.5138117107836,
+    "implied_low_total": 799.7206893893708,
+    "implied_mid_total": 1258.5000488916553,
+    "implied_high_total": 1547.5138117107547,
     "final_year": 2022,
     "final_year_target": 146.3,
-    "final_year_implied_mid": 418.38269328739455
+    "final_year_implied_mid": 418.3826932873948
   },
   "adjusted_exclusions": {
     "transmission_of_electricity_by_others": "transmission",
@@ -73,9 +73,9 @@
     "count": 10,
     "trend_check": {
       "years": "2012-2017",
-      "mean_abs_gap_pct": 3.3990477263310415,
-      "max_abs_gap_pct": 4.730477309979952,
-      "gap_slope_pct_per_year": -1.0651651605218169
+      "mean_abs_gap_pct": 3.3990477263310392,
+      "max_abs_gap_pct": 4.73047730997993,
+      "gap_slope_pct_per_year": -1.0651651605218269
     },
     "evergy_placebo_rank": 1,
     "placebo_n": 11
@@ -84,36 +84,36 @@
     "delivery_support": {
       "label": "Distribution + general + intangible",
       "cumulative_actual_musd": 3639.812073,
-      "cumulative_peer_path_musd": NaN,
-      "cumulative_excess_musd": NaN,
+      "cumulative_peer_path_musd": 3900.206703407673,
+      "cumulative_excess_musd": -260.39463040767316,
       "evergy_index_avg_target_years": 1.3533728337675033,
-      "peer_index_avg_target_years": NaN
+      "peer_index_avg_target_years": 1.4516883636731168
     },
     "transmission": {
       "label": "Transmission",
       "cumulative_actual_musd": 2078.8247739999997,
-      "cumulative_peer_path_musd": NaN,
-      "cumulative_excess_musd": NaN,
+      "cumulative_peer_path_musd": 891.0618452421774,
+      "cumulative_excess_musd": 1187.7629287578225,
       "evergy_index_avg_target_years": 1.928426409737328,
-      "peer_index_avg_target_years": NaN
+      "peer_index_avg_target_years": 0.8315944672027715
     },
     "production": {
       "label": "Production",
       "cumulative_actual_musd": 1533.105806,
-      "cumulative_peer_path_musd": NaN,
-      "cumulative_excess_musd": NaN,
+      "cumulative_peer_path_musd": 5726.387458999967,
+      "cumulative_excess_musd": -4193.281652999967,
       "evergy_index_avg_target_years": 0.30407720695708385,
-      "peer_index_avg_target_years": NaN
+      "peer_index_avg_target_years": 1.1329061965352856
     },
     "total": {
       "label": "All electric plant",
       "cumulative_actual_musd": 7251.742654,
-      "cumulative_peer_path_musd": NaN,
-      "cumulative_excess_musd": NaN,
+      "cumulative_peer_path_musd": 10362.00731315442,
+      "cumulative_excess_musd": -3110.2646591544203,
       "evergy_index_avg_target_years": 0.8218417554380391,
-      "peer_index_avg_target_years": NaN
+      "peer_index_avg_target_years": 1.1759880130209273
     },
-    "has_peers": false
+    "has_peers": true
   },
   "bills": {
     "cumulative_customer_difference_musd": 1737.3213214751067,

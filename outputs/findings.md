@@ -1,6 +1,6 @@
 # Findings: Evergy merger synergy tracker
 
-_Generated 2026-11-27 from PUDL release `stable` (FERC Form 1, report years 2012-2024)._
+_Generated 2026-11-28 from PUDL release `stable` (FERC Form 1, report years 2012-2024)._
 
 ## Bottom line
 
@@ -55,7 +55,10 @@ The median ranges $883M-$1,307M across these scenarios. It beats the target in e
 
 ## Did the savings move to capital?
 
-- Peer plant data not extracted yet (`python -m synergy peers`), so only Evergy's own trend is available.
+- **Distribution, general and intangible plant additions, 2018-2022:** $3,640M actual vs. $3,900M if Evergy's additions per customer had grown like the peers' (-$260M below the peer path).
+- Evergy did **not** add capital faster than its peers in the areas where capitalized overhead shows up, so there's no sign the O&M savings were relabeled as capital.
+- For reference, transmission: $1,188M vs. the peer path (driven by large projects, not used for the test).
+- For reference, all electric plant: -$3,110M vs. the peer path (driven by large projects, not used for the test).
 
 ## Did customers see the benefit?
 
