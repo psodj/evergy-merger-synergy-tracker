@@ -2,7 +2,7 @@
 
 **Did the 2018 Westar Energy + Great Plains Energy merger deliver the savings it promised regulators?**
 
-This project tests that question the way an integration management office (IMO) would: public cost data,
+This project tests this question using: public cost data,
 reconciled and checked, measured against public savings targets, and reported as an executive dashboard
 with a RAID log.
 
