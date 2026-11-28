@@ -208,7 +208,7 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, dq, targets, settin
             lines.append(
                 f"- **Distribution, general and intangible plant additions, {c['target_years']}:** "
                 f"{_m(g['cumulative_actual_musd'])} actual vs. {_m(g['cumulative_peer_path_musd'])} if Evergy's "
-                f"additions per customer had grown like the peers' ({_m(ex)} "
+                f"additions per customer had grown like the peers' ({_m(abs(ex))} "
                 + ("above" if ex >= 0 else "below") + " the peer path).")
             if ex <= 0:
                 lines.append("- Evergy did **not** add capital faster than its peers in the areas where capitalized "
@@ -226,11 +226,16 @@ def write_findings(out_dir, meta, by_year, by_fn, by_parent, dq, targets, settin
         else:
             lines.append("- Peer plant data not extracted yet (`python -m synergy peers`), so only Evergy's own "
                          "trend is available.")
-        for grp in ("transmission", "total"):
-            gg = cs.get(grp) or {}
-            if pd.notna(gg.get("cumulative_excess_musd", float("nan"))):
-                lines.append(f"- For reference, {gg['label'].lower()}: {_m(gg['cumulative_excess_musd'])} vs. the "
-                             "peer path (driven by large projects, not used for the test).")
+        tr = cs.get("transmission") or {}
+        tex = tr.get("cumulative_excess_musd", float("nan"))
+        if pd.notna(tex) and tex > 0 and cs.get("has_peers"):
+            cushion = o_sav - c["target_nfom_total"]
+            lines.append(
+                f"- **Open question, transmission:** Evergy's transmission additions ran {_m(tex)} above the peer "
+                "path. That's mostly large regional (SPP) projects, which aren't a sign of shifted overhead, but "
+                "transmission capital earns a return through formula rates, so a skeptic could ask. "
+                + (f"Savings stay above the target unless more than {cushion / tex:.0%} of that extra transmission "
+                   "spending were relabeled O&M." if cushion > 0 else ""))
 
     bsum = meta.get("bills") or {}
     if bsum:

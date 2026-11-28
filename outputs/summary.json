@@ -1,6 +1,6 @@
 {
   "synthetic": false,
-  "generated": "2026-11-28",
+  "generated": "2026-11-27",
   "pudl_release": "stable",
   "years": [
     2012,
@@ -29,9 +29,9 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 741.1421653540169,
-    "implied_mid_total": 1038.1815257417422,
-    "implied_high_total": 1354.4486959829296,
+    "implied_low_total": 741.1421653540075,
+    "implied_mid_total": 1038.181525741741,
+    "implied_high_total": 1354.4486959829292,
     "final_year": 2022,
     "final_year_target": 146.3,
     "final_year_implied_mid": 362.3796008232972
@@ -48,12 +48,12 @@
     ],
     "complete": true,
     "target_nfom_total": 571.5,
-    "implied_low_total": 799.7206893893708,
-    "implied_mid_total": 1258.5000488916553,
-    "implied_high_total": 1547.5138117107547,
+    "implied_low_total": 799.7206893893706,
+    "implied_mid_total": 1258.5000488916698,
+    "implied_high_total": 1547.5138117107836,
     "final_year": 2022,
     "final_year_target": 146.3,
-    "final_year_implied_mid": 418.3826932873948
+    "final_year_implied_mid": 418.38269328739455
   },
   "adjusted_exclusions": {
     "transmission_of_electricity_by_others": "transmission",
@@ -73,9 +73,9 @@
     "count": 10,
     "trend_check": {
       "years": "2012-2017",
-      "mean_abs_gap_pct": 3.3990477263310392,
-      "max_abs_gap_pct": 4.73047730997993,
-      "gap_slope_pct_per_year": -1.0651651605218269
+      "mean_abs_gap_pct": 3.3990477263310415,
+      "max_abs_gap_pct": 4.730477309979952,
+      "gap_slope_pct_per_year": -1.0651651605218169
     },
     "evergy_placebo_rank": 1,
     "placebo_n": 11

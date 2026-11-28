@@ -1,5 +1,5 @@
 company,label,is_evergy,implied_musd,implied_pct_of_baseline,rank
-evergy_total,Evergy (merged),True,872.9091252566669,84.56045550206545,1.0
+evergy_total,Evergy (merged),True,872.9091252566666,84.56045550206541,1.0
 nsp_mn,Northern States Power (Minnesota),False,333.77310826512144,36.4941830184135,2.0
 pso,Public Service Co. of Oklahoma,False,58.19787506072839,24.04850836479329,3.0
 entergy_ar,Entergy Arkansas,False,142.27307165461207,22.8007516605622,4.0
