@@ -51,9 +51,9 @@ through or swing for reasons unrelated to merger efficiency
 | 561.4 Scheduling, system control and dispatch services | RTO service billings for system control |
 | 561.8 Reliability planning and standards development services | Costs billed by the regional transmission service provider |
 | 575.1-575.8 Regional market expenses | Market administration, including costs billed by the RTO (575.7); reported as zero from 2021 |
-| 557 Other power supply expenses | Several peers book fuel and purchased-power recovery adjustments here (SPS swings to −$214M, Entergy Arkansas ±$150M). Excluded for Evergy too so the peer comparison uses one definition; this raises Evergy's headline by ~$155M (see the sensitivity table). |
+| 557 Other power supply expenses | Several peers book fuel and purchased-power recovery adjustments here. **Confirmed for SPS:** its 2021 FERC Form 1, page 232 (Other Regulatory Assets), line 8 "RA Deferred Electric Fuel ST" shows $456.5M of fuel costs deferred and $310.4M written off to account 557, a net of about −$146M against SPS's −$214M in 557 that year (the rest is likely other deferral lines). Excluded for Evergy too so the peer comparison uses one definition; this raises Evergy's headline by ~$155M. **Not yet confirmed for Evergy:** check page 232 of KCP&L / Evergy Metro's 2016 and 2018–2020 filings. |
 | 908 Customer assistance expenses | Customer instruction and efficiency programs, recovered through riders |
-| 926 Employee pensions and benefits | Pension and benefit accounting swings (e.g. KCP&L 926 fell ~$90M in 2023) |
+| 926 Employee pensions and benefits | Pension and benefit accounting swings (e.g. KCP&L 926 fell ~$90M in 2023) Regulatory accounting also runs through 926: SPS's 2021 Form 1, page 232, line 2 shows a pension regulatory asset written off to account 926. |
 
 Source: [18 CFR Part 101, Uniform System of Accounts](https://www.ecfr.gov/current/title-18/chapter-I/subchapter-C/part-101).
 

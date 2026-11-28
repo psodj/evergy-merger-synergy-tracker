@@ -114,7 +114,7 @@ analysis:
     reliability_planning_and_standards_development_services: transmission  # 561.8: billed by the regional transmission service provider
     regional_market_expenses: regional_market                              # 575.1-575.8: regional market administration (drops to zero from 2021)
     # Fuel-clause adjustments booked outside the fuel accounts
-    other_expenses_other_power_supply_expenses: production_nonfuel         # 557: holds fuel/purchased-power recovery deferrals at many utilities (SPS swings to -$214M, Entergy AR +/-$150M)
+    other_expenses_other_power_supply_expenses: production_nonfuel         # 557: fuel-recovery deferrals; confirmed for SPS (2021 Form 1 p.232 line 8: $310.4M deferred fuel written off to 557); unconfirmed for Evergy
     # Rider-recovered programs and accounting-driven swings
     customer_assistance_expenses: customer_service                         # 908: energy-efficiency program spend
     employee_pensions_and_benefits: admin_general                          # 926: pension/benefit accounting (KCP&L -$90M in 2023)
