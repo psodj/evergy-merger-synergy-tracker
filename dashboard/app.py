@@ -34,13 +34,16 @@ def layout(fig, title, ytitle="$ millions"):
 
 
 MERGER_YEAR = 2018  # Westar and Great Plains closed the merger on June 4, 2018
+MERGER_X = MERGER_YEAR + 154 / 365  # June 4 as a fraction of the year, so the line sits mid-2018
 
 
 def merger_line(fig):
-    """Solid vertical line marking when the Evergy merger closed, for year-axis charts."""
-    fig.add_vline(x=MERGER_YEAR, line_color="#191919", line_width=2, opacity=1)
-    fig.add_annotation(x=MERGER_YEAR, y=1, yref="paper", xanchor="left", yanchor="bottom", xshift=4,
+    """Solid line at the June 2018 merger close, plus a tick for every year and quarter-year notches."""
+    fig.add_vline(x=MERGER_X, line_color="#191919", line_width=2, opacity=1)
+    fig.add_annotation(x=MERGER_X, y=1, yref="paper", xanchor="left", yanchor="bottom", xshift=4,
                        text="Merger closed (June 2018)", showarrow=False, font=dict(size=11, color="#191919"))
+    fig.update_xaxes(dtick=1, tickformat="d", ticks="outside",
+                     minor=dict(dtick=0.25, ticks="outside", ticklen=3, showgrid=False))
     return fig
 
 
