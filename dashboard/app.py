@@ -33,6 +33,17 @@ def layout(fig, title, ytitle="$ millions"):
     return fig
 
 
+MERGER_YEAR = 2018  # Westar and Great Plains closed the merger on June 4, 2018
+
+
+def merger_line(fig):
+    """Solid vertical line marking when the Evergy merger closed, for year-axis charts."""
+    fig.add_vline(x=MERGER_YEAR, line_color="#191919", line_width=2, opacity=1)
+    fig.add_annotation(x=MERGER_YEAR, y=1, yref="paper", xanchor="left", yanchor="bottom", xshift=4,
+                       text="Merger closed (June 2018)", showarrow=False, font=dict(size=11, color="#191919"))
+    return fig
+
+
 @st.cache_data
 def load(folder: str, view: str):
     f = Path(folder)
@@ -119,7 +130,7 @@ with tabs[1]:
                      line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="$%{y:,.0f}M")
     fig2.add_scatter(x=by["report_year"], y=by["actual_nfom"], name="Actual non-fuel O&M",
                      line=dict(color=BLUE, width=2), mode="lines+markers", hovertemplate="$%{y:,.0f}M")
-    st.plotly_chart(layout(fig2, "Non-fuel O&M, all four legacy utilities"), width="stretch")
+    st.plotly_chart(merger_line(layout(fig2, "Non-fuel O&M, all four legacy utilities")), width="stretch")
 
     show = by[["report_year", "actual_nfom", "cpi_flat", "cpi_per_customer", "pre_trend",
                *(["peer_index"] if "peer_index" in by else []),
@@ -151,7 +162,7 @@ with tabs[1]:
     for i, (p, g) in enumerate(bp.groupby("legacy_parent")):
         fig3.add_scatter(x=g["report_year"], y=g["implied_mid"], name=f"{p} side", mode="lines+markers",
                          line=dict(color=[BLUE, "#f47230"][i % 2], width=2), hovertemplate="$%{y:,.0f}M")
-    st.plotly_chart(layout(fig3, "Implied savings by legacy company (median method)"), width="stretch")
+    st.plotly_chart(merger_line(layout(fig3, "Implied savings by legacy company (median method)")), width="stretch")
 
 # ------------------------------------------------------- Peer comparison
 with tabs[2]:
@@ -180,7 +191,7 @@ with tabs[2]:
                         line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="%{y:.0f}")
         fig.add_scatter(x=pi["report_year"], y=pi["evergy_index"] * 100, name="Evergy (merged mid-2018)",
                         line=dict(color=BLUE, width=2), mode="lines+markers", hovertemplate="%{y:.0f}")
-        fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
+        merger_line(fig)
         st.plotly_chart(layout(fig, "Cost per customer: Evergy vs. utilities that didn't merge",
                                "Index, 2016-17 average = 100"), width="stretch")
         st.caption("Non-fuel O&M per retail customer (adjusted view). Each utility starts at 100 in 2016-17, "
@@ -239,7 +250,7 @@ with tabs[3]:
                             line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="%{y:.0f}")
         fig.add_scatter(x=d_["report_year"], y=d_["evergy_index"] * 100, name="Evergy", mode="lines+markers",
                         line=dict(color=BLUE, width=2), hovertemplate="%{y:.0f}")
-        fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
+        merger_line(fig)
         b_ = settings.get("capital", {}).get("baseline_years", [2014, 2017])
         st.plotly_chart(layout(fig, "Plant additions per customer", f"Index, {min(b_)}-{max(b_)} average = 100"),
                         width="stretch")
@@ -278,7 +289,7 @@ with tabs[4]:
                             line=dict(color=GRAY, width=2, dash="dash"), hovertemplate="%{y:.0f}")
         fig.add_scatter(x=bt["report_year"], y=bt[f"evergy_{metric}_index"] * 100, name="Evergy",
                         mode="lines+markers", line=dict(color=BLUE, width=2), hovertemplate="%{y:.0f}")
-        fig.add_vline(x=max(settings["analysis"]["baseline_years"]) + 0.5, line_dash="dot", line_color="#666")
+        merger_line(fig)
         st.plotly_chart(layout(fig, "Evergy vs. utilities that didn't merge", "Index, 2016-17 average = 100"),
                         width="stretch")
         st.caption("Each utility starts at 100 in 2016-17. If Evergy is below the peer line, its customers saw "
